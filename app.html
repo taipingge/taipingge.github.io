@@ -10455,14 +10455,15 @@
   var MVP_RATES = [0.75, 1, 1.25, 1.5, 2, 3];
   var MVP_FITS = [['contain', '适应'], ['cover', '填充'], ['fill', '拉伸']];
   var MVP_CSS = [
-    '#mvOv .mvp-bar{flex:none;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:#000;z-index:5}',
+    '#mvOv,#mvOv *{box-sizing:border-box}',
+    '#mvOv .mvp-bar{flex:0 0 auto;width:100%;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:#000;z-index:5}',
     '#mvOv .mvp-seek{width:100%;height:22px;-webkit-appearance:none;appearance:none;background:transparent;margin:0;display:block}',
     '#mvOv .mvp-seek::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:rgba(255,255,255,.26)}',
     '#mvOv .mvp-seek::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#18d68e;margin-top:-5px;box-shadow:0 0 0 3px rgba(24,214,142,.2)}',
     '#mvOv .mvp-seek::-moz-range-track{height:4px;border-radius:2px;background:rgba(255,255,255,.26)}',
     '#mvOv .mvp-seek::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:#18d68e}',
-    '#mvOv .mvp-row{display:flex;align-items:center;gap:6px;margin-top:2px}',
-    '#mvOv .mvp-btn{background:rgba(255,255,255,.1);border:0;color:#fff;font-size:13px;padding:7px 10px;border-radius:9px;min-width:38px;line-height:1.1}',
+    '#mvOv .mvp-row{display:flex;align-items:center;gap:6px;margin-top:2px;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}',
+    '#mvOv .mvp-btn{background:rgba(255,255,255,.1);border:0;color:#fff;font-size:13px;padding:7px 10px;border-radius:9px;min-width:38px;line-height:1.1;flex:0 0 auto;white-space:nowrap}',
     '#mvOv .mvp-btn:active{background:rgba(255,255,255,.22)}',
     '#mvOv .mvp-time{font-size:11.5px;color:#cfd6dd;font-variant-numeric:tabular-nums;white-space:nowrap}',
     '#mvOv .mvp-sp{flex:1}',
@@ -10474,9 +10475,13 @@
     '#mvOv .mvp-rt{background:#1d252d;border:1px solid rgba(255,255,255,.08);color:#e8edf2;font-size:13.5px;padding:11px 0;border-radius:11px;text-align:center}',
     '#mvOv .mvp-rt.on{background:rgba(24,214,142,.16);border-color:rgba(24,214,142,.6);color:#7ff0c0;font-weight:700}',
     '#mvOv .mvp-cancel{width:100%;margin-top:10px;background:transparent;border:1px solid rgba(255,255,255,.12);color:#cfd6dd;font-size:13px;padding:10px 0;border-radius:11px}',
-    '#mvOv.mvp-fs{position:fixed;inset:0;width:100%;height:100%;z-index:99999}',
+    '#mvOv .mvp-stage{position:relative;flex:1 1 auto;min-height:0;width:100%;background:#000;overflow:hidden}',
+    '#mvOv .mvp-stage>video{width:100%;height:100%;display:block}',
+    '#mvOv.mvp-fs{position:fixed;left:0;top:0;right:0;bottom:0;width:100%;height:100%;z-index:99999}',
     '#mvOv.mvp-fs .mvp-bar{padding-bottom:calc(10px + env(safe-area-inset-bottom))}',
-    '#mvOv.mvp-rot90{left:50% !important;top:50% !important;right:auto !important;bottom:auto !important;width:100vh !important;height:100vw !important;margin:0 !important;transform:translate(-50%,-50%) rotate(90deg);transform-origin:center center}',
+    '#mvOv.mvp-fs>div:first-child,#mvOv.mvp-fs #mvTip{display:none!important}',
+    /* 伪横屏：整层转 90°。用 translateX(100vw) rotate(90deg) + left/top 原点，iOS 上也稳 */
+    '#mvOv.mvp-rot90{left:0 !important;top:0 !important;right:auto !important;bottom:auto !important;width:100vh !important;height:100vw !important;margin:0 !important;transform:translateX(100vw) rotate(90deg);transform-origin:top left}',
     '#mvOv .mvp-hud{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.66);color:#fff;font-size:13px;padding:9px 15px;border-radius:12px;opacity:0;transition:opacity .16s;pointer-events:none;z-index:20;white-space:nowrap}',
     '#mvOv .mvp-hud.on{opacity:1}'
   ].join('');
@@ -10493,7 +10498,9 @@
   }
   function mvpFsPaint(){
     var b = document.getElementById('mvpFull');
-    if(b) b.textContent = (MVP_LAND ? '⤡' : '⛶');
+    if(b) b.textContent = (MVP_FS ? '⤡' : '⛶');
+    var rb = document.getElementById('mvpRot');
+    if(rb) rb.textContent = (MVP_LAND ? '⟲' : '⟳');
   }
   /* 横屏切换：优先系统方向锁；锁不住就把整层画面转 90°（真机 WebView 常见） */
   function mvpSetLand(on){
@@ -10544,7 +10551,7 @@
     mvpFsPaint();
   }
   function mvpToggleFs(){
-    if(MVP_LAND) mvpExitFs(); else mvpEnterFs();
+    if(MVP_FS) mvpExitFs(); else mvpEnterFs();
   }
   function mvpCleanup(){
     var ov = mvpOvEl();
@@ -10577,9 +10584,11 @@
         '<button id="mvpFit" class="mvp-btn">适应</button>' +
         '<button id="mvpRate" class="mvp-btn">1×</button>' +
         '<button id="mvpMute" class="mvp-btn">🔊</button>' +
-        '<button id="mvpFull" class="mvp-btn">⛶</button>' +
+        '<button id="mvpRot" class="mvp-btn" title="转屏">⟳</button>' +
+        '<button id="mvpFull" class="mvp-btn" title="全屏">⛶</button>' +
       '</div>';
-    if(v.parentNode) v.parentNode.insertBefore(bar, v.nextSibling);
+    var host = (v.closest && v.closest('.mvp-stage')) || v;
+    if(host.parentNode) host.parentNode.insertBefore(bar, host.nextSibling);
 
     var hud = document.createElement('div');
     hud.id = 'mvpHud';
@@ -10658,6 +10667,12 @@
       paint();
     });
     fullBtn.addEventListener('click', mvpToggleFs);
+    var rotBtn = bar.querySelector('#mvpRot');
+    if(rotBtn) rotBtn.addEventListener('click', function(){
+      mvpSetLand(!MVP_LAND);
+      mvpHud(MVP_LAND ? '横屏' : '竖屏');
+      mvpFsPaint();
+    });
     fitBtn.addEventListener('click', function(){
       fitIdx = (fitIdx + 1) % MVP_FITS.length;
       applyFit();
@@ -10749,13 +10764,15 @@
     if(!ov){
       ov = document.createElement('div');
       ov.id = 'mvOv';
-      ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#000;display:flex;flex-direction:column';
-      ov.innerHTML = '<div style="display:flex;gap:10px;align-items:center;padding:10px 12px;color:#fff;font-size:12.5px">' +
-        '<b id="mvT" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></b>' +
+      ov.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;width:100%;height:100%;z-index:99999;background:#000;display:flex;flex-direction:column';
+      ov.innerHTML = '<div style="display:flex;gap:10px;align-items:center;padding:10px 12px;color:#fff;font-size:12.5px;flex:0 0 auto;width:100%;box-sizing:border-box">' +
+        '<b id="mvT" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block"></b>' +
         '<a id="mvOut" target="_blank" rel="noopener" style="color:#8cf;text-decoration:none">原站</a>' +
         '<button id="mvX" style="background:#222;color:#fff;border:0;padding:6px 12px;border-radius:8px">关闭</button></div>' +
-        '<video id="mvVid" playsinline webkit-playsinline style="flex:1;width:100%;height:100%;background:#000;min-height:0;object-fit:contain"></video>' +
-        '<div id="mvTip" style="color:#999;font-size:11px;padding:6px 12px 12px"></div>';
+        '<div class="mvp-stage" style="position:relative;flex:1 1 auto;min-height:0;width:100%;background:#000;overflow:hidden">' +
+        '<video id="mvVid" playsinline webkit-playsinline x5-playsinline style="position:absolute;left:0;top:0;width:100%;height:100%;background:#000;display:block;object-fit:contain"></video>' +
+        '</div>' +
+        '<div id="mvTip" style="color:#999;font-size:11px;padding:6px 12px 12px;flex:0 0 auto;width:100%;box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>';
       document.body.appendChild(ov);
       ov.querySelector('#mvX').addEventListener('click', function(){
         if(window.mvpCleanup) mvpCleanup();
@@ -10768,6 +10785,34 @@
     }
     ov.style.display = 'flex';
     if(!ov.__ui){ mvpInit(ov); ov.__ui = 1; }
+    /* 老 iOS / 微信 WebView 兜底：布局塌成窄条时强制铺满 */
+    setTimeout(function(){
+      var vv = document.getElementById('mvVid'), oo = document.getElementById('mvOv');
+      if(!vv || !oo || oo.style.display === 'none') return;
+      var W = window.innerWidth || document.documentElement.clientWidth || 390;
+      var r = vv.getBoundingClientRect(), ro = oo.getBoundingClientRect();
+      if(ro.width < W * 0.7 || r.width < W * 0.6){
+        oo.style.setProperty('left','0','important');
+        oo.style.setProperty('top','0','important');
+        oo.style.setProperty('right','0','important');
+        oo.style.setProperty('bottom','0','important');
+        oo.style.setProperty('width','100%','important');
+        oo.style.setProperty('height','100%','important');
+        oo.style.setProperty('display','flex','important');
+        oo.style.setProperty('flex-direction','column','important');
+        var st = vv.parentNode;
+        if(st && st.className === 'mvp-stage'){
+          st.style.setProperty('width','100%','important');
+          st.style.setProperty('flex','1 1 auto','important');
+          st.style.setProperty('min-height','0','important');
+        }
+        vv.style.setProperty('position','absolute','important');
+        vv.style.setProperty('left','0','important');
+        vv.style.setProperty('top','0','important');
+        vv.style.setProperty('width','100%','important');
+        vv.style.setProperty('height','100%','important');
+      }
+    }, 500);
     document.getElementById('mvT').textContent = title || '';
     var out = document.getElementById('mvOut');
     out.href = url;
@@ -15802,7 +15847,7 @@
       };
     });
   }
-  var BUILD = '2026-12-30.148';
+  var BUILD = '2026-12-30.149';
   var EV_TTL = 300000;
   var EV_AKEY = 'coinprices.evann.v4';
   var EV_MKEY = 'coinprices.evmacro.v4';
@@ -23439,6 +23484,110 @@ function renderSEC(){
   if(closeBtn) closeBtn.addEventListener('click', close);
   mask.addEventListener('click', close);
   document.addEventListener('keydown', function(e){ if(e.key==='Escape') close(); });
+})();
+</script>
+<script>
+/* ===== TV / 电视盒子 遥控适配：方向键移动焦点、OK 确认、播放层用左右快进 ===== */
+(function(){
+  var UA = navigator.userAgent || '';
+  var isTV = /SmartTV|Smart-TV|HbbTV|NetCast|Web0S|webOS|BRAVIA|AFT[A-Z0-9]|Android ?TV|Google ?TV|AppleTV|Tizen|Roku|FireTV|TV Safari/i.test(UA);
+  var bigPad = false;
+  try{ bigPad = window.matchMedia('(min-width:1500px)').matches && window.matchMedia('(pointer:coarse)').matches; }catch(e){}
+  if(!isTV && !bigPad) return;
+
+  document.documentElement.classList.add('tv');
+  if(document.body) document.body.classList.add('tv');
+
+  var st = document.createElement('style');
+  st.textContent = [
+    'html.tv body{font-size:16px}',
+    'html.tv :focus{outline:3px solid #22d3a6 !important;outline-offset:3px;border-radius:10px}',
+    'html.tv .side{width:310px}',
+    'html.tv .side a,html.tv .side button{font-size:16px}',
+    'html.tv .card,html.tv .row,html.tv .cell{font-size:15px}',
+    'html.tv .mvp-btn{font-size:18px;padding:12px 22px;min-width:56px}',
+    'html.tv #mvOv .mvp-bar{padding:14px 40px 18px}',
+    'html.tv #mvOv .mvp-time{font-size:17px}',
+    'html.tv #mvOv .mvp-seek{height:10px}',
+    'html.tv #mvOv .mvp-row{gap:12px}',
+    'html.tv #mvOv>div:first-child{font-size:15px;padding:12px 20px}',
+    'html.tv .sup-btn{font-size:18px;padding:12px 20px}'
+  ].join('\n');
+  document.head.appendChild(st);
+
+  /* 播放层遥控按键 */
+  document.addEventListener('keydown', function(e){
+    var ov = document.getElementById('mvOv');
+    if(!ov) return;
+    var v = document.getElementById('mvVid');
+    if(!v) return;
+    var k = e.key || '';
+    if(k === 'ArrowRight'){ e.preventDefault(); e.stopPropagation(); v.currentTime = Math.min(v.duration || 1e9, v.currentTime + 10); }
+    else if(k === 'ArrowLeft'){ e.preventDefault(); e.stopPropagation(); v.currentTime = Math.max(0, v.currentTime - 10); }
+    else if(k === 'ArrowUp'){ e.preventDefault(); e.stopPropagation(); v.volume = Math.min(1, Math.round((v.volume + 0.1) * 10) / 10); }
+    else if(k === 'ArrowDown'){ e.preventDefault(); e.stopPropagation(); v.volume = Math.max(0, Math.round((v.volume - 0.1) * 10) / 10); }
+    else if(k === 'Enter' || k === ' ' || k === 'MediaPlayPause'){ e.preventDefault(); e.stopPropagation(); if(v.paused){ try{ v.play(); }catch(err){} } else v.pause(); }
+  }, true);
+
+  /* 页面遥控导航：方向键找最近的可见可点元素 */
+  function focusables(){
+    var sel = 'a[href],button,[tabindex],[data-tab],[data-mvhot],[data-mvrank],[data-mvrow],[data-mvep],[data-coin],[data-ia],[data-xh]';
+    var arr = [].slice.call(document.querySelectorAll(sel));
+    var out = [];
+    for(var i = 0; i < arr.length; i++){
+      var el = arr[i];
+      if(el.disabled || el.getAttribute('tabindex') === '-1') continue;
+      var r = el.getBoundingClientRect();
+      if(r.width < 8 || r.height < 8) continue;
+      if(r.bottom < 0 || r.top > (window.innerHeight + 40)) continue;
+      var cs = getComputedStyle(el);
+      if(cs.visibility === 'hidden' || cs.display === 'none' || cs.opacity === '0') continue;
+      out.push(el);
+    }
+    return out;
+  }
+  document.addEventListener('keydown', function(e){
+    var k = e.key || '';
+    if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter'].indexOf(k) < 0) return;
+    if(document.getElementById('mvOv')) return;
+    var ae = document.activeElement;
+    if(ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
+    var list = focusables();
+    if(!list.length) return;
+    if(k === 'Enter'){
+      if(ae && ae !== document.body){ e.preventDefault(); ae.click(); }
+      return;
+    }
+    e.preventDefault();
+    var cr = (ae && ae !== document.body && list.indexOf(ae) >= 0) ? ae.getBoundingClientRect() : null;
+    var px = cr ? cr.left + cr.width / 2 : window.innerWidth / 2;
+    var py = cr ? cr.top + cr.height / 2 : -80;
+    var dx = k === 'ArrowRight' ? 1 : (k === 'ArrowLeft' ? -1 : 0);
+    var dy = k === 'ArrowDown' ? 1 : (k === 'ArrowUp' ? -1 : 0);
+    var best = null, bs = 1e18;
+    for(var i = 0; i < list.length; i++){
+      var el = list[i];
+      if(el === ae) continue;
+      var r = el.getBoundingClientRect();
+      var vx = (r.left + r.width / 2) - px;
+      var vy = (r.top + r.height / 2) - py;
+      if(dx && (dx > 0 ? vx < 8 : vx > -8)) continue;
+      if(dy && (dy > 0 ? vy < 8 : vy > -8)) continue;
+      var main = dx ? Math.abs(vx) : Math.abs(vy);
+      var cross = dx ? Math.abs(vy) : Math.abs(vx);
+      var sc = main + cross * 2.4;
+      if(sc < bs){ bs = sc; best = el; }
+    }
+    if(best){
+      if(!best.hasAttribute('tabindex') && !/^(A|BUTTON|INPUT|SELECT|TEXTAREA)$/.test(best.tagName)) best.setAttribute('tabindex','-1');
+      try{ best.focus({ preventScroll: true }); }catch(err){ best.focus(); }
+      /* 兜底：浏览器拒绝 focus 时手动点 class 高亮 */
+      if(document.activeElement !== best && document.activeElement !== document.body){
+        try{ document.activeElement.blur(); }catch(err){}
+      }
+      try{ best.scrollIntoView({ block: 'center', behavior: 'smooth' }); }catch(err){}
+    }
+  }, false);
 })();
 </script>
 </body>
