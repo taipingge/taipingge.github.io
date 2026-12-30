@@ -6803,8 +6803,18 @@
         '<button id="pushTest">发条测试</button>' +
       '</div>' +
       '<div class="smsub" style="margin-top:7px;color:var(--dim);line-height:1.7">发消息用的是云端自己那份令牌，跟你在这里填什么无关——这里填不填都不影响你收早报和提醒。</div>' +
+      '<details style="margin-top:9px" open>' +
+        '<summary style="cursor:pointer;color:var(--accent);font-weight:800;font-size:12.5px">公众号「CRYPTO.AI 通知」怎么接上（主力通道）</summary>' +
+        '<div class="smsub" style="margin-top:7px;line-height:1.95">' +
+          '① 这是微信官方的<b>接口测试号</b>：名字和头像由微信随机给，官方没给改的地方，只能在自己微信里「设置备注」换个好认的名字<br>' +
+          '② 只有<b>扫码关注过</b>这个号的微信才收得到，所以名单里现在只有站长一个人<br>' +
+          '③ 想再加一个接收人（比如家里人）：打开 <a href="https://mp.weixin.qq.com/debug/cgi-bin/sandbox?t=sandbox/login" target="_blank" rel="noopener" style="color:var(--accent)">测试号管理页</a> → 站长微信扫码登录 → 让对方的微信扫页面里那个二维码关注 → 右侧用户列表会出现他的 openid → 把 openid 发给站长加进服务端<br>' +
+          '④ 这一步只能站长本人扫码，页面上<b>不放手机号、不放微信号</b>：这是公开站点，留了等于挂给爬虫' +
+        '</div>' +
+        '<div class="smsub" style="margin-top:6px;color:var(--dim);line-height:1.8">嫌名字难看就在微信里：进会话 → 右上角「…」→ 设置备注 → 改成「CRYPTO.AI 通知」，再点「设为星标」，列表里就显示你改的名字，也不会被折叠。</div>' +
+      '</details>' +
       '<details style="margin-top:9px">' +
-        '<summary style="cursor:pointer;color:var(--accent);font-weight:800;font-size:12.5px">微信推送怎么开通（40 秒看完）</summary>' +
+        '<summary style="cursor:pointer;color:var(--accent);font-weight:800;font-size:12.5px">兜底通道（息知）怎么开通（40 秒）</summary>' +
         '<div class="smsub" style="margin-top:7px;line-height:1.95">' +
           '① 打开 <a href="https://xz.qqoq.net" target="_blank" rel="noopener" style="color:var(--accent)">xz.qqoq.net</a>，微信扫码登录（不要钱、不用实名）<br>' +
           '② 登录后在页面上找「单点推送」那行 32 位令牌，复制<br>' +
@@ -16184,7 +16194,7 @@
       };
     });
   }
-  var BUILD = '2026-12-31.160';
+  var BUILD = '2026-12-31.161';
   var EV_TTL = 300000;
   var EV_AKEY = 'coinprices.evann.v4';
   var EV_MKEY = 'coinprices.evmacro.v4';
