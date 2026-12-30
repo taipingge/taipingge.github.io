@@ -6799,6 +6799,7 @@
         '<input id="pushTk" type="password" value="" placeholder="' + (tk ? ('已存 ' + tkMask(tk) + '（换就粘新的）') : '粘令牌：息知 32 位 / SCT… / SPT_…') + '" autocomplete="off" spellcheck="false">' +
         (tk ? '<button id="pushEye" type="button">显示</button>' : '') +
         '<button id="pushSave">保存</button>' +
+        '<button class="linkbtn" id="pushWx" type="button" style="font-size:12px">走微信</button>' +
         '<button id="pushTest">发条测试</button>' +
       '</div>' +
       '<div class="smsub" style="margin-top:7px;color:var(--dim);line-height:1.7">发消息用的是云端自己那份令牌，跟你在这里填什么无关——这里填不填都不影响你收早报和提醒。</div>' +
@@ -7982,19 +7983,30 @@
     var pb = document.getElementById('pushSave');
     if(pb) pb.addEventListener('click', function(){
       var el = document.getElementById('pushTk');
-      var v = tkNorm(el && el.value || '') || tkNorm(tkGet() || '');
-      if(!v){ pushTip('先把令牌粘进去'); return; }
+      var v = tkNorm(el && el.value || '');
+      if(!v){ chSet('wx'); PUSHNOTE=''; pushTip('已切回微信主力（留空就是走微信，不用填令牌）'); renderMon(); return; }
       tkSet(v); chSet(pushChDetect(v));
       PUSHNOTE = '';
       pushTip('已保存（自动认出：' + (CH_NAME[pushChDetect(v)] || '息知') + '），点「发条测试」看微信有没有响');
       renderMon();
     });
+    var pwx = document.getElementById('pushWx');
+    if(pwx) pwx.addEventListener('click', function(){
+      try{ localStorage.removeItem(TK_KEY); }catch(e){}
+      chSet('wx'); PUSHNOTE = '';
+      pushTip('已切回微信主力「CRYPTO.AI 通知」');
+      renderMon();
+    });
     var ptest = document.getElementById('pushTest');
     if(ptest) ptest.addEventListener('click', function(){
       var el = document.getElementById('pushTk');
-      var v = tkNorm(el && el.value || '') || tkNorm(tkGet() || '');
-      if(!v){ pushTip('先把令牌粘进去'); return; }
-      tkSet(v); chSet(pushChDetect(v));
+      var raw = String((el && el.value) || '').trim();
+      if(raw){                                   /* 手填了令牌才切成兜底通道 */
+        var v = tkNorm(raw);
+        if(v){ tkSet(v); chSet(pushChDetect(v)); }
+      } else {
+        chSet('wx');                             /* 留空 = 走微信主力，别偷偷改回息知 */
+      }
       ptest.disabled = true;
       pushTip('发送中…');
       pushSend('CRYPTO.AI 微信通道已接通。这条是测试消息，之后价格提醒和 S 级福利都会出现在这里。', 'CRYPTO.AI', 'test', true)
@@ -16172,7 +16184,7 @@
       };
     });
   }
-  var BUILD = '2026-12-31.159';
+  var BUILD = '2026-12-31.160';
   var EV_TTL = 300000;
   var EV_AKEY = 'coinprices.evann.v4';
   var EV_MKEY = 'coinprices.evmacro.v4';
