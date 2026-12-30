@@ -218,7 +218,7 @@
 
 
   .flow{position:relative;margin:0 -16px 6px;padding:0}
-  .flow-svg{display:block;width:100%;height:auto;max-height:158px}
+  .flow-svg{display:block;width:100%;height:auto}
   .flow-svg path{fill:none;stroke-linecap:round}
   .flow-svg .st{stroke:var(--flow);stroke-width:1;transition:stroke .2s,stroke-width .2s}
   .flow-svg .st.hit{stroke-width:2.2}
@@ -1020,7 +1020,7 @@
 .gs-mk{display:flex;gap:6px;margin:0 0 10px}
 .gs-mk button{flex:1;height:34px;border:1px solid var(--line);background:var(--card);color:var(--txt2);border-radius:9px;font-size:12.5px;font-weight:650}
 .gs-mk button.on{background:var(--txt);color:var(--bg);border-color:var(--txt)}
-.gs-idx{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 12px}
+.gs-idx{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px;margin:0 0 12px}
 .cal-cell .mi.hi{font-weight:800;box-shadow:inset 0 0 0 1px currentColor}
 .gs-i{cursor:pointer;transition:border-color .15s,background .15s}
 .gs-i.on{border-color:var(--accent);background:rgba(120,140,255,.10)}
@@ -1195,8 +1195,15 @@
     .navgrid{grid-template-columns:1fr 1fr 1fr}
     .mn-form{grid-template-columns:1fr 1fr 1fr}
   }
+  /* 宽屏铺满后：让走势列吃满中间，名单不要两头分离 */
   @media (min-width: 1460px){
-    .navbar,.gsearch,.content,.tabbar{max-width:1320px}
+    .gs-row{grid-template-columns:minmax(220px,280px) minmax(160px,1fr) 120px 96px 20px}
+    .gs-prow{grid-template-columns:28px minmax(220px,300px) 110px minmax(90px,1fr) 130px 28px}
+    .flow-svg{min-height:200px}
+  }
+  @media (min-width: 1460px){
+    .navbar,.gsearch,.content,.tabbar{max-width:none}
+    .content{padding:0 30px 110px}
     .navgrid{grid-template-columns:repeat(4,1fr)}
   }
   /* 宽屏里榜单/自选行：名字靠左，价格靠右，中间不再凭空撑开 */
@@ -2021,7 +2028,7 @@
    */
   var ACCT_KEY = 'cai.acct', SYNC_TS = 'cai.syncTs';
   var SYNC_RE = /^(coinprices\.|cai\.)/;
-  var SYNC_SKIP = {'coinprices.probe':1,'coinprices.cfgTs':1,'coinprices.preset.v3':1,'cai.acct':1,'cai.syncTs':1};
+  var SYNC_SKIP = {'coinprices.probe':1,'coinprices.cfgTs':1,'coinprices.preset.v3':1,'cai.acct':1,'cai.syncTs':1,'coinprices.dealread.v1':1};
   var SYNC_TIMER = 0, SYNC_LOCK = false, ACCT_MSG = '';
   /* 改动留痕：只报「动了哪一类、多了还是少了几个」，不上报具体内容 */
   var CHG_LABEL = {
@@ -2740,7 +2747,7 @@
   }
 
   function binanceTry(sym, coin, div){
-    return bnSpot('https://crypto-ai-c1m.pages.dev/api/v3/ticker/24hr?symbol=' + encodeURIComponent(sym))
+    return bnSpot('/api/v3/ticker/24hr?symbol=' + encodeURIComponent(sym))
       .then(function(t){
         var p = parseFloat(t && t.lastPrice);
         if(!p || isNaN(p)) throw new Error('empty');
@@ -2918,7 +2925,7 @@
     });
   }
   function bulkBinance(){
-    return bnSpot('https://crypto-ai-c1m.pages.dev/api/v3/ticker/24hr').then(function(arr){
+    return bnSpot('/api/v3/ticker/24hr').then(function(arr){
       var m = {};
       (arr || []).forEach(function(t){
         var s = String(t.symbol || '').toUpperCase();
@@ -3265,7 +3272,7 @@
     return md + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
   }
   function klineTry(sym, interval, limit){
-    return bnSpot('https://crypto-ai-c1m.pages.dev/api/v3/klines?symbol=' + encodeURIComponent(sym) +
+    return bnSpot('/api/v3/klines?symbol=' + encodeURIComponent(sym) +
         '&interval=' + interval + '&limit=' + limit)
       .then(function(arr){
         if(!Array.isArray(arr) || arr.length < 2) throw new Error('kshort');
@@ -3310,7 +3317,7 @@
 
   /* 上币至今：拿该交易对最早的周线，能拿到多早就从多早算 */
   function bnAllSeries(coin){
-    return bnSpot('https://crypto-ai-c1m.pages.dev/api/v3/klines?symbol=' + encodeURIComponent(coin + 'USDT') +
+    return bnSpot('/api/v3/klines?symbol=' + encodeURIComponent(coin + 'USDT') +
         '&interval=1w&limit=1000')
       .then(function(arr){
         if(!Array.isArray(arr) || arr.length < 2) throw new Error('ashort');
@@ -4006,7 +4013,7 @@
 
   /* 历史最高价：币安月线全历史（数据量小），没有就 Gate 月线 */
   function bnATH(coin, pair){
-    return bnSpot('https://crypto-ai-c1m.pages.dev/api/v3/klines?symbol=' + encodeURIComponent(pair) + '&interval=1M&limit=1000')
+    return bnSpot('/api/v3/klines?symbol=' + encodeURIComponent(pair) + '&interval=1M&limit=1000')
       .then(function(arr){
         if(!Array.isArray(arr) || !arr.length) throw new Error('na');
         var hi = 0, ts = 0;
@@ -4805,7 +4812,12 @@
   function chartCore(o){
     o = o || {};
     var mode = o.mode === 'candle' ? 'candle' : 'line';
-    var W = 340, H = o.h || 190;
+    var W = o.w || (function(){
+      try{ var v = document.getElementById('view'); var cw = v && v.clientWidth || 0; if(cw > 340) return Math.round(cw - 24); }catch(e){}
+      return 340;
+    })();
+    if(!(W > 320)) W = 340;
+    var H = o.h || 190;
     var hasVol = o.vol !== false;
     var volH = hasVol ? Math.round(H * 0.24) : 0;
     var gap = hasVol ? 10 : 0;
@@ -5245,7 +5257,10 @@
       });
       return '<div class="flow" id="flow">' + head + '<div class="flow-bars">' + rows + '</div></div>';
     }
-    var W = 520, H = 190, nodeX = 392, nodeY = 95;
+    var VW = (function(){ try{ var v = document.getElementById('view'); return (v && v.clientWidth) || 0; }catch(e){ return 0; } })();
+    var W = Math.max(560, VW ? VW + 32 : 900);
+    var H = Math.max(190, Math.min(320, Math.round(W * 0.12)));
+    var nodeX = W - 176, nodeY = Math.round(H / 2);
     var lane = (H - 26) / list.length;
     var sel = (state.flowSel && list.indexOf(state.flowSel) >= 0) ? state.flowSel : list[0];
     var dsel = state.rows[sel] || {};
@@ -5300,7 +5315,7 @@
     '</g>';
 
     return '<div class="flow" id="flow">' + head +
-      '<svg class="flow-svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet">' + body + '</svg>' +
+      '<svg class="flow-svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' + body + '</svg>' +
       '<div class="flow-legend">' + list.length + ' 条价格流<br>汇聚成一个报价</div>' +
     '</div>';
   }
@@ -13067,6 +13082,15 @@
   /* 每改一版就往上加一条：v 跟 BUILD 同步，points 写这次动了什么、修了什么 bug。
      kind：新增 / 修复 / 优化 / 口径。早期版本按功能上线时间整理，细节可能不全。 */
   var LOG = [
+    {v:'2026-12-30.139', d:'12-30 11:20', kind:'优化', t:'宽屏铺满一整页，K 线按屏幕真实宽度画；羊毛红点不再反复冒', p:[
+        '电脑宽屏不再卡在 1320 宽：内容跟着屏幕铺满，左右不再留一大片空白',
+        'K 线改成按容器真实宽度绘制：2500 宽的屏上 461 根蜡烛不再被横向拉扁，大盘、指数、个股全一样',
+        '流线视图原来固定 520 单位等比缩放，宽屏只占中间一小块；现在按屏幕宽度画线，整条铺开',
+        '指数卡在宽屏自动多列排；自选与市值榜的走势列吃掉多余宽度，名字和价格不再隔两米',
+        '羊毛情报局的红点：已读状态不再跟着云同步被旧值覆盖，看过就消',
+        '修掉发布脚本误伤：短地址版的 /api/v3（币安 K 线片段）和 /api/a-share（同花顺路径）又被替换成绝对地址了，现在只按名字放行 chart/ffee/bk/report/wxpush',
+        '云端「更新豆包 + 办域名」那条每日待办提醒已停',
+      ]},
     {v:'2026-12-30.138', d:'12-30 10:58', kind:'优化', t:'全球股票页：自选挪到最上面，市值榜点一行就能看详情，大盘 K 线铺满整栏', p:[
         '「我的自选」提到搜索框下面第一位，市值榜排到页面最下面，进来先看自己盯的票',
         '市值榜每行现在都能点：点开在自选区上方弹出「临时查看」，昨收今开高低、成交额市值、完整 K 线全给，右上角 × 关掉，不硬塞进自选',
@@ -15351,7 +15375,7 @@
 
   /* BTC 周线：Binance 双域名 → Gate 兜底，统一成 [秒级时间戳, 收盘价] */
   function btcWeekly(){
-    return bnSpot('https://crypto-ai-c1m.pages.dev/api/v3/klines?symbol=BTCUSDT&interval=1w&limit=1000')
+    return bnSpot('/api/v3/klines?symbol=BTCUSDT&interval=1w&limit=1000')
       .then(function(arr){
         if(!Array.isArray(arr) || !arr.length) throw new Error('na');
         return arr.map(function(k){ return [Math.floor(Number(k[0]) / 1000), parseFloat(k[4])]; });
@@ -15539,7 +15563,7 @@
       };
     });
   }
-  var BUILD = '2026-12-30.138';
+  var BUILD = '2026-12-30.139';
   var EV_TTL = 300000;
   var EV_AKEY = 'coinprices.evann.v4';
   var EV_MKEY = 'coinprices.evmacro.v4';
@@ -17320,7 +17344,7 @@ var EV_SNAP = [{"c":"AUD","p":"0.4%","ti":"Private Sector Credit m/m","i":"Low",
     var fxJob = state.fx ? Promise.resolve() : fetchFx();
     var p1 = getJSON('https://mempool.space/api/v1/mining/hashrate/3d').catch(function(){ return null; });
     var p2 = getJSON('https://mempool.space/api/v1/difficulty-adjustment').catch(function(){ return null; });
-    var p3 = bnSpot('https://crypto-ai-c1m.pages.dev/api/v3/ticker/24hr?symbol=BTCUSDT').catch(function(){
+    var p3 = bnSpot('/api/v3/ticker/24hr?symbol=BTCUSDT').catch(function(){
       return fetchGateOne('BTC');
     }).catch(function(){ return null; });
     return Promise.all([fxJob, p1, p2, p3]).then(function(res){
@@ -17419,7 +17443,7 @@ var EV_SNAP = [{"c":"AUD","p":"0.4%","ti":"Private Sector Credit m/m","i":"Low",
   /* ---------- 技术评级（自算指标，不依赖 TradingView） ---------- */
   function fetchOHLC(coin, interval, limit){
     function b(){
-      return bnSpot('https://crypto-ai-c1m.pages.dev/api/v3/klines?symbol=' + encodeURIComponent(coin + 'USDT') +
+      return bnSpot('/api/v3/klines?symbol=' + encodeURIComponent(coin + 'USDT') +
           '&interval=' + interval + '&limit=' + limit)
         .then(function(a){
           if(!Array.isArray(a) || a.length < 60) throw new Error('s');
