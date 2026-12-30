@@ -1064,6 +1064,9 @@
 .gs-in input{flex:1;min-width:0;height:38px;border:1px solid var(--line);background:var(--card);border-radius:9px;padding:0 11px;font-size:13.5px;color:var(--txt);outline:none}
 .gs-in input:focus{border-color:var(--accent)}
 .gs-in button{width:52px;height:38px;border:0;border-radius:9px;background:var(--txt);color:var(--bg);font-size:13px;font-weight:650}
+.gs-row.peek{border-left:2px solid var(--accent)}
+.gs-row.peek .l i{color:var(--dim2)}
+.gs-prow{cursor:pointer}
 .gs-row{display:grid;grid-template-columns:1fr 60px 72px 64px 20px;align-items:center;gap:5px;padding:10px 10px;background:var(--card);border:1px solid var(--line);border-radius:9px;margin-bottom:6px}
 .gs-row .sk{height:26px;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .gs-row .l{min-width:0}
@@ -9373,10 +9376,10 @@
     if(!document.getElementById('thsMood')) return;
     thsPut('thsMood', '<div style="padding:12px 0;color:var(--dim2);font-size:12px">正在取大盘数据…</div>');
     Promise.all([
-      thsGet('https://crypto-ai-c1m.pages.dev/api/a-share/special-data/limit-up-statistics', '').catch(function(){ return null; }),
-      thsGet('https://crypto-ai-c1m.pages.dev/api/a-share-index/prices/snapshot', 'thscodes=' + encodeURIComponent('000001.SH,399001.SZ,399006.SZ,000688.SH')).catch(function(){ return null; }),
-      thsGet('https://crypto-ai-c1m.pages.dev/api/a-share/special-data/limit-down-pool', 'page=1&size=1').catch(function(){ return null; }),
-      thsGet('https://crypto-ai-c1m.pages.dev/api/a-share/special-data/limit-break-pool', 'page=1&size=1').catch(function(){ return null; })
+      thsGet('/api/a-share/special-data/limit-up-statistics', '').catch(function(){ return null; }),
+      thsGet('/api/a-share-index/prices/snapshot', 'thscodes=' + encodeURIComponent('000001.SH,399001.SZ,399006.SZ,000688.SH')).catch(function(){ return null; }),
+      thsGet('/api/a-share/special-data/limit-down-pool', 'page=1&size=1').catch(function(){ return null; }),
+      thsGet('/api/a-share/special-data/limit-break-pool', 'page=1&size=1').catch(function(){ return null; })
     ]).then(function(r){
       var st0 = (r[0] && r[0].item && r[0].item[0]) || r[0] || null;
       var cnt = { stat: st0,
@@ -9388,7 +9391,7 @@
   function thsHotLoad(){
     if(!document.getElementById('thsHot')) return;
     thsPut('thsHot', '<div style="padding:12px 0;color:var(--dim2);font-size:12px">正在取热股榜…</div>');
-    thsGet('https://crypto-ai-c1m.pages.dev/api/a-share/special-data/hot-stock-list', 'limit=15').then(function(d){
+    thsGet('/api/a-share/special-data/hot-stock-list', 'limit=15').then(function(d){
       var arr = (d && d.item) || [];
       if(!arr.length){ thsPut('thsHot', '<div style="padding:12px 0;color:var(--dim2);font-size:12px">今天没有热股数据</div>'); return; }
       var h = '';
@@ -9404,7 +9407,7 @@
   function thsDragonLoad(){
     if(!document.getElementById('thsDragon')) return;
     thsPut('thsDragon', '<div style="padding:12px 0;color:var(--dim2);font-size:12px">正在取龙虎榜…</div>');
-    thsGet('https://crypto-ai-c1m.pages.dev/api/a-share/special-data/dragon-tiger-list', '').then(function(d){
+    thsGet('/api/a-share/special-data/dragon-tiger-list', '').then(function(d){
       var arr = (d && d.stock_items) || [];
       if(!arr.length){ thsPut('thsDragon', '<div style="padding:12px 0;color:var(--dim2);font-size:12px">今天还没出龙虎榜</div>'); return; }
       var head = '<div style="font-size:10.5px;color:var(--dim2);margin:10px 0 2px">' + trEsc(d.trade_date || '') + ' · ' + (d.stock_count || arr.length) + ' 只上榜 · 按净买额排</div>';
@@ -9424,7 +9427,7 @@
   function thsAnomLoad(){
     if(!document.getElementById('thsAnom')) return;
     thsPut('thsAnom', '<div style="padding:12px 0;color:var(--dim2);font-size:12px">正在取异动解读…</div>');
-    thsGet('https://crypto-ai-c1m.pages.dev/api/a-share/special-data/anomaly-analysis-list', 'page=1&size=10').then(function(d){
+    thsGet('/api/a-share/special-data/anomaly-analysis-list', 'page=1&size=10').then(function(d){
       var arr = (d && d.item) || [];
       if(!arr.length){ thsPut('thsAnom', '<div style="padding:12px 0;color:var(--dim2);font-size:12px">这会儿没有异动</div>'); return; }
       var h = '';
@@ -9457,7 +9460,7 @@
       var q = ((document.getElementById('thsQ') || {}).value || '').trim();
       if(!q){ setStatus('err', '先输个名字'); return; }
       thsPut('thsQRes', '<div style="padding:8px 0;color:var(--dim2);font-size:11.5px">在搜…</div>');
-      thsGet('https://crypto-ai-c1m.pages.dev/api/meta/tickers/search', 'q=' + encodeURIComponent(q) + '&limit=8').then(function(d){
+      thsGet('/api/meta/tickers/search', 'q=' + encodeURIComponent(q) + '&limit=8').then(function(d){
         var arr = (d && d.item) || [];
         if(!arr.length){ thsPut('thsQRes', '<div style="padding:8px 0;color:var(--dim2);font-size:11.5px">没搜到，换个词</div>'); return; }
         var h = '';
@@ -9507,7 +9510,7 @@
     if(ts) ts.addEventListener('click', function(){
       thsPill('测试中', 'wait');
       thsPut('thsConn', '<div style="padding:10px 0;color:var(--dim2);font-size:12px">正在问 600519.SH 的最新价…</div>');
-      thsGet('https://crypto-ai-c1m.pages.dev/api/a-share/prices/snapshot', 'thscodes=' + encodeURIComponent('600519.SH')).then(function(d){
+      thsGet('/api/a-share/prices/snapshot', 'thscodes=' + encodeURIComponent('600519.SH')).then(function(d){
         var r = d && d.item && d.item[0];
         thsPill('已连通', 'ok');
         thsPut('thsConn', '<div style="margin-top:10px;font-size:12px;line-height:1.8">' +
@@ -9528,7 +9531,7 @@
       var arr = raw.split(/[,，\s]+/).filter(function(x){ return x; }).slice(0, 8).map(thsNormCode);
       THS.codes = raw;
       thsBusy('thsSnap');
-      thsGet('https://crypto-ai-c1m.pages.dev/api/a-share/prices/snapshot', 'thscodes=' + encodeURIComponent(arr.join(','))).then(function(d){
+      thsGet('/api/a-share/prices/snapshot', 'thscodes=' + encodeURIComponent(arr.join(','))).then(function(d){
         thsDrawSnap(d && d.item);
         thsPill('已连通', 'ok');
         setStatus('ok', '快照 ' + ((d && d.item) ? d.item.length : 0) + ' 只');
@@ -9542,7 +9545,7 @@
       var days = { '1m': 30, '3m': 92, '6m': 183, '1y': 366, '3y': 1096 }[THS.range] || 92;
       var end = Date.now(), start = end - days * 86400000;
       thsBusy('thsK');
-      thsGet('https://crypto-ai-c1m.pages.dev/api/a-share/prices/historical', 'thscode=' + encodeURIComponent(code) + '&interval=1d&start=' + start + '&end=' + end + '&adjust=forward').then(function(d){
+      thsGet('/api/a-share/prices/historical', 'thscode=' + encodeURIComponent(code) + '&interval=1d&start=' + start + '&end=' + end + '&adjust=forward').then(function(d){
         thsDrawK(d && d.item);
         setStatus('ok', '日线 ' + ((d && d.item) ? d.item.length : 0) + ' 根');
       }, function(e){ thsFail('thsK', e); });
@@ -9559,7 +9562,7 @@
     var pg = document.getElementById('thsPoolGo');
     if(pg) pg.addEventListener('click', function(){
       thsBusy('thsPool');
-      thsGet('https://crypto-ai-c1m.pages.dev/api/a-share/special-data/limit-up-pool', 'page=1&size=60&sort_field=limit_up_time&sort_dir=desc').then(function(d){
+      thsGet('/api/a-share/special-data/limit-up-pool', 'page=1&size=60&sort_field=limit_up_time&sort_dir=desc').then(function(d){
         thsDrawPool(d && d.item);
         setStatus('ok', '涨停池 ' + ((d && d.item) ? d.item.length : 0) + ' 只');
       }, function(e){ thsFail('thsPool', e); });
@@ -9567,7 +9570,7 @@
     var lg = document.getElementById('thsLadderGo');
     if(lg) lg.addEventListener('click', function(){
       thsBusy('thsLadder');
-      thsGet('https://crypto-ai-c1m.pages.dev/api/a-share/special-data/limit-up-ladder', '').then(function(d){
+      thsGet('/api/a-share/special-data/limit-up-ladder', '').then(function(d){
         thsDrawLadder(d);
         setStatus('ok', '连板天梯已取');
       }, function(e){ thsFail('thsLadder', e); });
@@ -13064,6 +13067,13 @@
   /* 每改一版就往上加一条：v 跟 BUILD 同步，points 写这次动了什么、修了什么 bug。
      kind：新增 / 修复 / 优化 / 口径。早期版本按功能上线时间整理，细节可能不全。 */
   var LOG = [
+    {v:'2026-12-30.138', d:'12-30 10:58', kind:'优化', t:'全球股票页：自选挪到最上面，市值榜点一行就能看详情，大盘 K 线铺满整栏', p:[
+        '「我的自选」提到搜索框下面第一位，市值榜排到页面最下面，进来先看自己盯的票',
+        '市值榜每行现在都能点：点开在自选区上方弹出「临时查看」，昨收今开高低、成交额市值、完整 K 线全给，右上角 × 关掉，不硬塞进自选',
+        '大盘点开改成跟个股同款完整 K 线：分时 / 5日 / 日K / 周K / 月K 五档、MA 7/30/180/365、带成交量，铺满整栏；原来那条 320px 就断掉的小折线已经去掉',
+        '短地址（taipingge.github.io）那版的同花顺接口修好了：之前发布脚本脱敏时把接口路径也替换了，热股榜、龙虎榜、盘中异动、涨停跌停统计全报「参数格式不对」，现在正常',
+        '个股展开时不再先闪一张固定宽度的小折线，直接出 K 线'
+      ]},
     {v:'2026-12-30.137', d:'12-30 12:40', kind:'优化', t:'推送中心不再把令牌亮在屏幕上，按钮终于看得出哪个是选中的', p:[
         '令牌输入框默认只显示前后 4 位掩码（已存 XZcc••••ccb），要改就粘新的，想核对点「显示」自己看',
         '令牌只存本机 + 你自己的账号云端：同一账号换手机自动带回，家人登自己的账号看到的是空白',
@@ -15529,7 +15539,7 @@
       };
     });
   }
-  var BUILD = '2026-12-30.137';
+  var BUILD = '2026-12-30.138';
   var EV_TTL = 300000;
   var EV_AKEY = 'coinprices.evann.v4';
   var EV_MKEY = 'coinprices.evmacro.v4';
@@ -21068,7 +21078,7 @@ function renderSEC(){
          'usJPM','usV','usXOM','usUNH','usMA','usCOST','usWMT','usPG','usJNJ','usHD',
          'usORCL','usABBV','usBAC','usKO','usNFLX','usCRM','usAMD','usCOIN','usMSTR','usPLTR']
   };
-  var GS = { mk: 'cn', q: {}, watch: null, busy: false, err: '', at: 0, open: '', poolN: 20, idxOpen: '', idxTf: 'day' };
+  var GS = { mk: 'cn', q: {}, watch: null, busy: false, err: '', at: 0, open: '', peek: '', poolN: 20, idxOpen: '', idxTf: 'day' };
   (function(){
     try{
       var r = JSON.parse(localStorage.getItem(GS_STORE) || 'null');
@@ -21290,29 +21300,11 @@ function renderSEC(){
       }, function(){});
     });
   }
-  /* 展开区的大图 */
+  /* 展开区的大图：直接交给 paintGsChart 画满栏 K 线，不再先铺一张固定宽度的小折线 */
   function paintBigChart(){
-    var view = document.getElementById('view');
-    var mk = GS.mk, code = GS.open;
-    if(!code) return;
-    var box = view.querySelector('.gs-k[data-kbig]');
-    if(!box) return;
-    gsKline(mk, code).then(function(arr){
-      var closes = arr.map(function(x){ return (typeof x === 'number') ? x : x.c; });
-      var hi = Math.max.apply(null, closes), lo = Math.min.apply(null, closes);
-      var chg = (closes[closes.length - 1] / closes[0] - 1) * 100;
-      var col = chg >= 0 ? '#e03131' : '#2f9e44';
-      box.innerHTML = '<div class="hd"><span>近 ' + closes.length + ' 个交易日走势</span>' +
-        '<b style="color:' + col + '">' + (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%</b></div>' +
-        gsSpark(closes, 300, 68) +
-        '<div class="hd" style="margin:3px 0 0"><span>区间低 ' + gsPx(lo) + '</span><span>高 ' + gsPx(hi) + '</span></div>';
+    if(!GS.open) return;
     paintGsChart();
-    }).catch(function(e){
-      var b2 = view.querySelector('.gs-k[data-kbig]');
-      if(b2) b2.innerHTML = '<div class="hd"><span>这只票的日线取不到（' + astEsc((e && e.message) || '未知') + '）</span></div>';
-    });
-  }
-  /* v45：港美股详情里的多周期走势 + 成交量 */
+  }  /* v45：港美股详情里的多周期走势 + 成交量 */
   function paintGsChart(){
     var view = document.getElementById('view');
     var mk = GS.mk, code = GS.open;
@@ -21366,15 +21358,47 @@ function renderSEC(){
       var iname = '';
       idxs.forEach(function(it){ if(it[0] === GS.idxOpen) iname = it[1]; });
       h += '<div class="gs-idx-k">' +
-        '<div class="tfbar">' + [['day','日线'],['week','周线'],['month','月线']].map(function(x){
-          return '<button data-idxtf="' + x[0] + '" class="' + (GS.idxTf === x[0] ? 'on' : '') + '">' + x[1] + '</button>';
-        }).join('') + '<span class="x" data-idxclose>收起</span></div>' +
+        '<div class="tfbar" style="justify-content:flex-end"><span class="x" data-idxclose>收起</span></div>' +
         '<div class="gs-k" data-idxk><div class="hd"><span>' + astEsc(iname) + ' · 走势读取中…</span></div></div>' +
       '</div>';
     }
 
     h += '<div class="gs-in"><input id="gsQ" placeholder="' + ph + '" autocomplete="off"><button id="gsGo">查</button></div>';
 
+    var wlist = list || [];
+    var rows = wlist.slice();
+    if(GS.peek && rows.indexOf(GS.peek) < 0) rows.unshift(GS.peek);
+    h += '<div class="ds-hd" style="margin-top:12px"><b>我的自选</b><span>' + wlist.length + ' 只 · 点一行看细节</span></div>';
+    if(!rows.length){ h += '<div class="empty">自选空了：上面输代码加，或直接在下面市值榜点一行看</div>'; }
+    rows.forEach(function(code){
+      var q = GS.q[String(code).toLowerCase()];
+      var col = (q && q.pct != null) ? astCol(q.pct) : 'var(--dim)';
+      var cny = (mk === 'cn') ? '' : gsCny(q);
+      var isPeek = (wlist.indexOf(code) < 0);
+      h += '<div class="gs-row' + (isPeek ? ' peek' : '') + '" data-gs="' + astEsc(code) + '">' +
+        '<div class="l"><b>' + (q ? astEsc(q.name) : astEsc(code.toUpperCase())) + '</b>' +
+        '<i>' + astEsc(gsCodeShort(code)) + ' · ' + gsMkName(mk) + (isPeek ? ' · 临时查看' : '') + '</i></div>' +
+        '<div class="sk"></div>' +
+        '<div class="p">' + (q ? gsPx(q.px) : '—') + (cny ? '<em>' + cny + '</em>' : '') + '</div>' +
+        '<div class="c" style="color:' + col + '">' + (q && q.pct != null ? astPct(q.pct) : '…') + '</div>' +
+        '<div class="x" ' + (isPeek ? 'data-gspeekclose="1"' : ('data-gsdel="' + astEsc(code) + '"')) + '>×</div></div>';
+      if(GS.open === code && q){
+        h += '<div class="gs-det">' +
+          '<div>昨收<b>' + gsPx(q.pre) + '</b></div>' +
+          '<div>今开<b>' + gsPx(q.open) + '</b></div>' +
+          '<div>涨跌<b style="color:' + col + '">' + (q.chg == null ? '—' : (q.chg > 0 ? '+' : '') + gsPx(q.chg, 2)) + '</b></div>' +
+          '<div>最高<b>' + gsPx(q.hi) + '</b></div>' +
+          '<div>最低<b>' + gsPx(q.lo) + '</b></div>' +
+          '<div>成交额<b>' + gsBig(q.amt, q.cur) + '</b></div>' +
+          '<div>总市值<b>' + gsBig(q.cap, q.cur) + '</b></div>' +
+          '<div>' + (mk === 'cn' ? '币种' : '折人民币') + '<b>' + (mk === 'cn' ? q.cur : (cny || '—')) + '</b></div>' +
+          '<div>更新<b>' + astEsc(gsTm(q.tm)) + '</b></div>' +
+        '</div>' +
+        '<div class="gs-k" data-kbig><div class="hd"><span>近 60 个交易日走势 · 读取中…</span></div></div>';
+      }
+    });
+
+    /* 市值榜放下面：点一行临时看详情，不硬塞进自选 */
     /* 市值榜：不想一只只搜的时候，直接挑 */
     var pool = (GS_POOL[mk] || []).slice(0, GS.poolN);
     /* 有市值就按市值从大到小排，还没有价的保持原顺序垫在后面 */
@@ -21404,35 +21428,6 @@ function renderSEC(){
     });
     h += '</div>';
 
-    h += '<div class="ds-hd" style="margin-top:12px"><b>我的自选</b><span>' + list.length + ' 只 · 点一行看细节</span></div>';
-    if(!list.length){ h += '<div class="empty">自选空了，上面输入代码加回来</div>'; }
-    list.forEach(function(code){
-      var q = GS.q[String(code).toLowerCase()];
-      var col = (q && q.pct != null) ? astCol(q.pct) : 'var(--dim)';
-      var cny = (mk === 'cn') ? '' : gsCny(q);
-      h += '<div class="gs-row" data-gs="' + astEsc(code) + '">' +
-        '<div class="l"><b>' + (q ? astEsc(q.name) : astEsc(code.toUpperCase())) + '</b>' +
-        '<i>' + astEsc(gsCodeShort(code)) + ' · ' + gsMkName(mk) + '</i></div>' +
-        '<div class="sk"></div>' +
-        '<div class="p">' + (q ? gsPx(q.px) : '—') + (cny ? '<em>' + cny + '</em>' : '') + '</div>' +
-        '<div class="c" style="color:' + col + '">' + (q && q.pct != null ? astPct(q.pct) : '…') + '</div>' +
-        '<div class="x" data-gsdel="' + astEsc(code) + '">×</div></div>';
-      if(GS.open === code && q){
-        h += '<div class="gs-det">' +
-          '<div>昨收<b>' + gsPx(q.pre) + '</b></div>' +
-          '<div>今开<b>' + gsPx(q.open) + '</b></div>' +
-          '<div>涨跌<b style="color:' + col + '">' + (q.chg == null ? '—' : (q.chg > 0 ? '+' : '') + gsPx(q.chg, 2)) + '</b></div>' +
-          '<div>最高<b>' + gsPx(q.hi) + '</b></div>' +
-          '<div>最低<b>' + gsPx(q.lo) + '</b></div>' +
-          '<div>成交额<b>' + gsBig(q.amt, q.cur) + '</b></div>' +
-          '<div>总市值<b>' + gsBig(q.cap, q.cur) + '</b></div>' +
-          '<div>' + (mk === 'cn' ? '币种' : '折人民币') + '<b>' + (mk === 'cn' ? q.cur : (cny || '—')) + '</b></div>' +
-          '<div>更新<b>' + astEsc(gsTm(q.tm)) + '</b></div>' +
-        '</div>' +
-        '<div class="gs-k" data-kbig><div class="hd"><span>近 60 个交易日走势 · 读取中…</span></div></div>';
-      }
-    });
-
     h += '<div class="gs-note">同一个接口覆盖三个市场：A股 6 位代码（自动判沪深北）、港股 5 位、美股字母代码。<br>' +
       '数据来自腾讯财经公开行情，零 Key、跨域放行；A股与港股为当地交易时段报价，美股为美东收盘/盘中价。<br>' +
       (mk === 'cn' ? '' : '港股 / 美股价格下面那行小字是按实时汇率折的人民币（腾讯外汇牌价，30 分钟更新一次）。<br>') +
@@ -21444,32 +21439,34 @@ function renderSEC(){
     paintBigChart();
     paintIdxChart();
   }
-  /* 指数 K 线：日/周/月三档，用腾讯 K 线同一套接口 */
+  /* 指数（大盘）：跟自选个股同一套大图，铺满整栏，分时/5日/日K/周K/月K 都能切 */
   function paintIdxChart(){
     if(!GS.idxOpen) return;
     var view = document.getElementById('view');
     var box = view.querySelector('.gs-k[data-idxk]');
     if(!box) return;
-    var key = GS.idxOpen, tf = GS.idxTf || 'day';
-    var lim = tf === 'day' ? 120 : (tf === 'week' ? 104 : 60);
-    var kind = tf === 'day' ? 'day' : (tf === 'week' ? 'week' : 'month');
-    stockBars(key, lim, kind).then(function(bars){
-      if(!bars || !bars.length) throw new Error('空');
-      var closes = bars.map(function(b){ return b.c; });
-      var hi = Math.max.apply(null, closes), lo = Math.min.apply(null, closes);
-      var chg = (closes[closes.length - 1] / closes[0] - 1) * 100;
-      var col = chg >= 0 ? '#e03131' : '#2f9e44';
-      var last = bars[bars.length - 1];
-      var u = (tf === 'day' ? '近 ' + bars.length + ' 个交易日' : (tf === 'week' ? '近 ' + bars.length + ' 周' : '近 ' + bars.length + ' 个月'));
-      box.innerHTML = '<div class="hd"><span>' + u + '走势</span>' +
-        '<b style="color:' + col + '">' + (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%</b></div>' +
-        gsSpark(closes, 320, 84) +
-        '<div class="hd" style="margin:4px 0 0"><span>区间低 ' + gsPx(lo) + '</span>' +
-        '<span>最新 ' + gsPx(last.c) + '　' + String(last.d || '').slice(0, 10) + '</span>' +
-        '<span>区间高 ' + gsPx(hi) + '</span></div>';
-    }).catch(function(e){
-      var b2 = view.querySelector('.gs-k[data-idxk]');
-      if(b2) b2.innerHTML = '<div class="hd"><span>这个指数取不到 K 线（' + astEsc((e && e.message) || '未知') + '）</span></div>';
+    var key = GS.idxOpen, pk = GS.pk || 'day';
+    var q = GS.q[String(key).toLowerCase()] || {};
+    var pctTxt = (q.pct == null) ? '' : ((Number(q.pct) >= 0 ? '+' : '') + Number(q.pct).toFixed(2) + '%');
+    var pctCol = (q.pct == null) ? 'var(--dim)' : (Number(q.pct) >= 0 ? AST_UP : AST_DN);
+    var pkName = (pk === 'min' ? '当日分时' : pk === '5d' ? '5 日分时' : pk === 'day' ? '日 K' : pk === 'week' ? '周 K' : '月 K');
+    box.innerHTML = '<div class="hd"><span>走势 · ' + pkName + '</span>' +
+      '<b style="color:' + pctCol + '">' + pctTxt + '</b></div>' +
+      pchipsHtml(pk) +
+      '<div class="gs-kbody">' + stChartInner(key, pk, q.pre, AST_UP, AST_DN, true) + '</div>';
+    bindXH(box);
+    bindPkChips(box, function(p2){
+      GS.pk = p2;
+      paintIdxChart();
+      stLoad(key, p2).then(function(){ if(GS.idxOpen === key) paintIdxChart(); }).catch(function(){});
+    });
+    stLoad(key, pk).then(function(){
+      if(GS.idxOpen !== key) return;
+      var b3 = document.querySelector('.gs-k[data-idxk] .gs-kbody');
+      if(b3) b3.innerHTML = stChartInner(key, pk, q.pre, AST_UP, AST_DN, true);
+    }).catch(function(){
+      var b4 = document.querySelector('.gs-k[data-idxk] .gs-kbody');
+      if(b4) b4.innerHTML = '<div style="font-size:11px;color:var(--dim2);padding:6px 0">这个指数这次没取到走势</div>';
     });
   }
   function bindGStock(){
@@ -21483,6 +21480,7 @@ function renderSEC(){
       tapRow(el, function(el2, e){
         if(e && e.target && e.target.closest && e.target.closest('[data-gsdel]')) return;
         var k = el.getAttribute('data-gs');
+        if(GS.peek && k !== GS.peek) GS.peek = '';
         GS.open = (GS.open === k ? '' : k);
         renderGStock();
       });
@@ -21501,7 +21499,6 @@ function renderSEC(){
         var k = el.getAttribute('data-gsidx');
         GS.idxOpen = (GS.idxOpen === k ? '' : k);
         renderGStock();
-        if(GS.idxOpen) paintIdxChart();
       });
     });
     var ic = view.querySelector('[data-idxclose]');
@@ -21511,6 +21508,32 @@ function renderSEC(){
         GS.idxTf = el.getAttribute('data-idxtf');
         renderGStock();
         paintIdxChart();
+      });
+    });
+    /* 市值榜：点一行 = 临时看详情（不写进自选，右上角 × 关掉） */
+    Array.prototype.forEach.call(view.querySelectorAll('[data-gspick]'), function(el){
+      astTap(el, function(e){
+        if(e && e.target && e.target.closest && e.target.closest('[data-gsadd]')) return;
+        var raw = el.getAttribute('data-gspick') || '';
+        var k = String(raw).toLowerCase();
+        if(!k) return;
+        GS.peek = k;
+        GS.open = (GS.open === k ? '' : k);
+        if(GS.open && !GS.q[k]){
+          gsLoad([raw]).then(function(o){
+            for(var x in o) GS.q[x] = o[x];
+            if(state.tab === 'gstock') renderGStock();
+          }).catch(function(){});
+        }
+        renderGStock();
+      });
+    });
+    Array.prototype.forEach.call(view.querySelectorAll('[data-gspeekclose]'), function(el){
+      astTap(el, function(e){
+        if(e && e.stopPropagation) e.stopPropagation();
+        if(GS.open && GS.peek && GS.open === GS.peek) GS.open = '';
+        GS.peek = '';
+        renderGStock();
       });
     });
     Array.prototype.forEach.call(view.querySelectorAll('[data-gspool]'), function(el){
