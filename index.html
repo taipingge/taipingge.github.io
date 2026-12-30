@@ -13037,6 +13037,11 @@
   /* 每改一版就往上加一条：v 跟 BUILD 同步，points 写这次动了什么、修了什么 bug。
      kind：新增 / 修复 / 优化 / 口径。早期版本按功能上线时间整理，细节可能不全。 */
   var LOG = [
+    {v:'2026-12-30.133', d:'12-30 09:55', kind:'优化', t:'欢迎页恢复随机语录，主页按钮指回欢迎页', p:[
+        '欢迎页加了随机语录：每次打开随机抽一句，24 句里挑，不重复顺序',
+        '侧栏「主页」点下去回的是欢迎页，不再是行情台',
+        '想随时看欢迎页，网址后面加 ?welcome=1 也行'
+      ]},
     {v:'2026-12-30.132', d:'12-30 09:43', kind:'变更', t:'主站换成更短的地址，账号名也一并精简', p:[
         '主地址变成 taipingge.github.io，少几个字符',
         '登录框的用户名示例、源码里的署名标记同步更新',
@@ -15472,7 +15477,7 @@
       };
     });
   }
-  var BUILD = '2026-12-30.132';
+  var BUILD = '2026-12-30.133';
   var EV_TTL = 300000;
   var EV_AKEY = 'coinprices.evann.v4';
   var EV_MKEY = 'coinprices.evmacro.v4';
@@ -22007,7 +22012,7 @@ function renderSEC(){
   }
 
   function switchTab(tab){
-    if(tab === 'home'){ location.href = './'; return; }
+    if(tab === 'home'){ location.href = './?welcome=1'; return; }
     if(tab === 'oss') tab = 'ext';   /* v.76 起开源商店并进扩展库 */
     state.tab = tab;
     state.edit = false;
@@ -22938,7 +22943,7 @@ function renderSEC(){
 .wel-logo{font-size:28px;font-weight:800;letter-spacing:.5px;color:#eaf1ff}
 .wel-logo span{background:linear-gradient(90deg,#3f8cff,#27e0b0);-webkit-background-clip:text;background-clip:text;color:transparent}
 .wel-sub{margin-top:6px;font-size:13px;color:#8fa0b8;letter-spacing:1px}
-.wel-list{margin:18px 0 20px;padding:0;list-style:none}
+.wel-quote{margin-top:14px;padding-left:11px;border-left:2px solid rgba(39,224,176,.55);font-size:13.5px;line-height:1.7;color:#9fb0c6}.wel-list{margin:18px 0 20px;padding:0;list-style:none}
 .wel-list li{position:relative;padding-left:18px;margin:11px 0;font-size:14px;line-height:1.55;color:#c8d3e3}
 .wel-list li:before{content:"";position:absolute;left:0;top:.62em;width:7px;height:7px;border-radius:50%;background:#27e0b0}
 .wel-go{width:100%;border:0;border-radius:12px;padding:14px;font-size:16px;font-weight:700;color:#04121a;background:linear-gradient(90deg,#35e0b0,#3f8cff);cursor:pointer}
@@ -22950,6 +22955,7 @@ function renderSEC(){
   <div class="wel-card">
     <div class="wel-logo">CRYPTO<span>.AI</span></div>
     <div class="wel-sub">行情 · 资讯 · 投研 · 影视</div>
+    <div class="wel-quote" id="welQuote"></div>
     <ul class="wel-list">
       <li>自选币价与 K 线，涨跌一眼看清，跌破提醒推到微信</li>
       <li>资讯、预测市场、羊毛福利、币圈日历放在一处</li>
@@ -22964,6 +22970,34 @@ function renderSEC(){
   var ov = document.getElementById('welOv');
   if(!ov) return;
   var KEY = 'cai.welc.v1';
+  var WELQ = [
+    '行情天天有，本金只一份。',
+    '手快不如手稳。',
+    '看不懂就不做，做错了才亏钱。',
+    '涨了别飘，跌了别慌，仓位说话。',
+    '不追高，不猜底，只跟趋势。',
+    '止损不是认输，是留本钱。',
+    '赚认知内的钱，别羡慕别人晒的图。',
+    '消息满天飞的时候，先看成交量和资金费率。',
+    '空仓也是一种仓位。',
+    '会算盈亏比，比会看 K 线重要。',
+    '牛市里最贵的三个字：我以为。',
+    '少看群，多看盘。',
+    '定投的人赢在时间，梭哈的人输在情绪。',
+    '守住本金，机会一直在。',
+    '别人恐惧我贪婪，前提是子弹还在。',
+    '别用借来的钱赌明天。',
+    '涨的时候想止盈，跌的时候想仓位。',
+    '复盘比预测有用。',
+    '一年翻三倍的人多，三年不亏的人少。',
+    '不用抓住每个波段，抓住看得懂的那段就行。',
+    '把亏损写下来，比把盈利截图更有用。',
+    '慢就是快，稳就是赚。',
+    '今天不动手，也是一种操作。',
+    '仓位决定心态，心态决定输赢。'
+  ];
+  var qEl = document.getElementById('welQuote');
+  if(qEl) qEl.textContent = '「' + WELQ[Math.floor(Math.random()*WELQ.length)] + '」';
   var force = /[?&]welcome=1/.test(location.search);
   var seen = false;
   try{ seen = !!localStorage.getItem(KEY); }catch(e){}
