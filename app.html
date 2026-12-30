@@ -11265,11 +11265,11 @@
     if(state.tab === 'movie') mvAuxPaint();
     return getJSON('https://crypto-ai-c1m.pages.dev/api/chart?t=movie&r=' + Date.now(), 16000).then(function(j){
       if(!j || !j.items || !j.items.length) throw new Error('empty');
-      state.mvHot = { rows: j.items, srcs: j.srcs || [], total: j.total || 0, net: 1, at: Date.now() };
+      state.mvHot = { rows: mvSafe(j.items), srcs: j.srcs || [], total: j.total || 0, net: 1, at: Date.now() };
       if(state.tab === 'movie') mvAuxPaint();
     }).catch(function(){
       return mvHotLocal().then(function(rows){
-        state.mvHot = { rows: rows.slice(0, 24), at: Date.now() };
+        state.mvHot = { rows: mvSafe(rows).slice(0, 24), at: Date.now() };
         if(state.tab === 'movie') mvAuxPaint();
       }, function(){
         state.mvHot = { error: true, rows: null, at: Date.now() };
@@ -11288,10 +11288,12 @@
       if(h.loading) return '<div class="card"><div class="empty">正在拉今日热播榜…</div></div>';
       return '';
     }
-    var srcTxt = (h.srcs && h.srcs.length) ? (h.srcs.join(' / ') + ' 全网合榜') : '当日播放量';
-    var out = '<div class="tbl-hd"><span>🔥 全网热搜榜 · ' + h.rows.length + ' 部</span><span>' + trEsc(srcTxt) + '</span></div>' +
+    var rowsOK = mvSafe(h.rows);
+    if(!rowsOK.length) return '<div class="card"><div class="empty">今日热播榜暂时没数据，点右上角刷新</div></div>';
+    var srcTxt = (h.srcs && h.srcs.length) ? (h.srcs.join(' / ') + ' 合榜') : '当日播放量';
+    var out = '<div class="tbl-hd"><span>🔥 热播榜 · ' + rowsOK.length + ' 部</span><span>' + trEsc(srcTxt) + '</span></div>' +
       '<div class="card" style="padding:0 12px">';
-    h.rows.forEach(function(r, i){
+    rowsOK.forEach(function(r, i){
       out += '<div class="row" data-mvhot="' + i + '" style="padding:10px 0;align-items:center;cursor:pointer">' +
         '<span style="width:20px;flex:none;font-size:12px;color:var(--dim2);font-weight:700">' + (i + 1) + '</span>' +
         (r.pic ? '<img src="' + r.pic + '" alt="" loading="lazy" style="width:46px;height:64px;object-fit:cover;border-radius:4px;flex:none;background:var(--soft)">' : '') +
@@ -13286,6 +13288,10 @@
   /* 每改一版就往上加一条：v 跟 BUILD 同步，points 写这次动了什么、修了什么 bug。
      kind：新增 / 修复 / 优化 / 口径。早期版本按功能上线时间整理，细节可能不全。 */
   var LOG = [
+    {v:'2026-12-30.146', d:'12-30 12:26', kind:'修复', t:'热播榜漏了几条成人片，补齐过滤；标题改成「热播榜·当日播放量」不再和热搜榜撞名', p:[
+        '热播榜走的是云端合榜（金鹰 / 玉兔 / 天涯三家合起来），过滤只加在了聚合搜索那条链路上，云端这份没过滤，所以你看到「偷拍…」「约炮…」这种混在榜里',
+        '现在云端合榜、本地兜底、渲染前一共三道过滤，任何一道命中都会剔掉；标题也从「全网热搜榜」改成「热播榜 · 当日播放量」，跟上面的热搜榜按钮区分开',
+      ]},
     {v:'2026-12-30.145', d:'12-30 12:40', kind:'修复', t:'影视三个榜单真的分开了：最新 / 热播 / 热搜各排各的；成人内容默认屏蔽，要看自己开', p:[
         '以前点「最新上线」「热播榜」只是换了请求参数，列表顺序没变，所以你觉得点了没反应；现在三个按钮各自排序：最新上线按更新时间、热播榜按当日播放量（金鹰合榜 24 部）、热搜榜按近 7 天播放量跨源合并，点哪个哪个就在最上面，按钮黑底表示当前在看哪个',
         '同名跨源的合成一条：一部片在 5 个源都有只显示一行，右边标「5 源」，点开用播放量最高的那个源',
@@ -15787,7 +15793,7 @@
       };
     });
   }
-  var BUILD = '2026-12-30.145';
+  var BUILD = '2026-12-30.146';
   var EV_TTL = 300000;
   var EV_AKEY = 'coinprices.evann.v4';
   var EV_MKEY = 'coinprices.evmacro.v4';
