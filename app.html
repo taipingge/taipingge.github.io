@@ -10072,13 +10072,14 @@
   var FREE_MOVIE_SITES = [
     { n: '101Movies', u: 'https://101movies.cc', d: '101movies.cc', note: '跑在 Cloudflare Pages 上的开源影视站，无弹窗，TMDB 搜索/榜单/HLS 播放，支持电视遥控器操作；也能自己部署', rec: 1 },
     { n: '懂片帝', u: 'https://dongpian17.com', d: 'dongpian17.com', note: '主打高清，部分资源 4K，自动匹配高清源、跳片头，有追剧日历和热播片单', rec: 1 },
-    { n: '大师兄影视', u: 'https://dsxys.pro', d: 'dsxys.pro', note: '片库最全、更新快，有 APP（官网给下载说明）', rec: 1 },
-    { n: '好好看TV', u: 'https://www.hhkan.tv', d: 'hhkan.tv / hhkan.app', note: '主打绿色无广告，剧集/短剧全', rec: 1 },
+    { n: '大师兄影视', u: 'https://dsxys.app', d: 'dsxys.app', note: '片库最全、更新快；2026-12-31 老域名 dsxys.pro 解析失败，已换 dsxys.app（实测 1.7 秒可开）', rec: 1 },
+    { n: '好好看TV', u: 'https://www.hhkan.app', d: 'hhkan.app', note: '主打绿色无广告，剧集/短剧全；老域名 hhkan.tv 已打不开，2026-12-31 换到 hhkan.app', rec: 1 },
     { n: '看剧AI · kanju.ai', u: 'https://kanju.ai', d: 'kanju.ai', note: 'AI 聚合搜片，电影/剧/动漫/综艺都能搜，界面最干净', rec: 1 },
     { n: '在线之家', u: 'https://www.zxzjhd.com', d: 'zxzjhd.com', note: '美剧韩剧这条线口碑最稳，画质好' },
-    { n: '努努影院', u: 'https://www.nunuyy.top', d: 'nunuyy.top', note: '综合片库，新片上线快' },
+    { n: '爱看机器人', u: 'https://www.ikanbot.com', d: 'ikanbot.com', note: '综合片库、新片上线快；用来替代 2026-12-31 已全部连不上的努努影院' },
     { n: '樱花动漫', u: 'https://www.yhdmz.org', d: 'yhdmz.org', note: '番剧最全，追番用这个' },
-    { n: '低调影视', u: 'https://ddys.app', d: 'ddys.app', note: '界面干净、小众片多，无弹窗' }
+    { n: '低调影视', u: 'https://ddys.app', d: 'ddys.app', note: '界面干净、小众片多，无弹窗' },
+    { n: 'LibreTV', u: 'https://libretv.is-an.org', d: 'libretv.is-an.org', note: '开源影视站，跑在 Cloudflare Pages 上，无广告、能搜能直接播，2026-12-31 实测可开' }
   ];
   var FREE_MUSIC_SITES = [
     { n: 'MyFreeMP3', u: 'https://tools.liumingye.cn/music/', d: 'tools.liumingye.cn', note: '老牌免费下载站，mp3/flac 都能搜，无注册', rec: 1 },
@@ -16194,7 +16195,7 @@
       };
     });
   }
-  var BUILD = '2026-12-31.161';
+  var BUILD = '2026-12-31.162';
   var EV_TTL = 300000;
   var EV_AKEY = 'coinprices.evann.v4';
   var EV_MKEY = 'coinprices.evmacro.v4';
@@ -22349,7 +22350,7 @@ function renderSEC(){
       { n: '站内影视采集 · 12 家', u: 'wujin / lzi / hongniu / ffzy / bfzy / zuid / tyys / jszy / bdzy / 360zy / jyzy(金鹰) / yutu(玉兔)', st: 'live', d: '全部是苹果 CMS v10 的 /api.php/provide/vod/ 口径（金鹰走 /provide/vod/from/jinyingm3u8/at/json），12 家并发搜索、谁先回先显示；播放走五级回退（直连 → 同域中转 → Worker → 自动换源 → 原站）。完整地址在源码 MV_AGG，另在仓库 site/源台账.md 存档。', use: '影视搜索 / 站内播放' },
       { n: '榜单接口 /api/chart · 影视全网热搜 + 音乐热歌', u: 'https://crypto-ai-c1m.pages.dev/api/chart?t=movie ; /api/chart?t=music', st: 'live', d: '服务端合并榜单：影视榜并发金鹰/玉兔/天涯三家当日列表，按上榜家数+播放量排序取 24 部；音乐榜取网易云热歌/新歌/飙升榜前 30 首（汽水无公开接口，只做跳转）。缓存 600 秒，前端失败会回退到客户端直拉金鹰。', use: '影视热榜 / 音乐榜单' },
       { n: '自定义影视源', u: '本机 localStorage: cai.mvSrc', st: 'live', d: '影视页「源管理」里粘接口地址就能加，只存自己的手机/电脑，不上传不走云同步。换设备要重新粘。', use: '影视 · 私人源' },
-      { n: '站外免费影视站 · 7 家', u: 'dsxys.pro / hhkan.tv / kanju.ai / zxzjhd.com / nunuyy.top / yhdmz.org / ddys.app', st: 'link', d: '片库类站点，版权与稳定性不由本站保证，只做外链不嵌入；点「搜这部片」会先把片名写进剪贴板再跳过去。', use: '免费影视外链' },
+      { n: '站外免费影视站 · 10 家', u: '101movies.cc / dongpian17.com / dsxys.app / hhkan.app / kanju.ai / zxzjhd.com / ikanbot.com / yhdmz.org / ddys.app / libretv.is-an.org', st: 'link', d: '片库类站点，版权与稳定性不由本站保证，只做外链不嵌入；点「搜这部片」会先把片名写进剪贴板再跳过去。', use: '免费影视外链' },
       { n: '音乐搜索直达 · 4 家', u: 'music.163.com / y.qq.com / search.bilibili.com / kugou.com', st: 'link', d: '按歌名直接跳各平台搜索结果页，不做抓取、不绕版权。站内播放走汽水音乐。', use: '音乐外链' },
       { n: 'MyFreeMP3 · 主站与镜像', u: 'tools.liumingye.cn/music · myfreemp3.com.cn', st: 'link', d: '免费下载站，mp3/flac 都能搜，无注册；主站打不开就走镜像入口。', use: '音乐下载外链' }
     ]},
