@@ -2736,7 +2736,7 @@
   }
 
   function binanceTry(sym, coin, div){
-    return bnSpot('/api/v3/ticker/24hr?symbol=' + encodeURIComponent(sym))
+    return bnSpot('https://crypto-ai-c1m.pages.dev/api/v3/ticker/24hr?symbol=' + encodeURIComponent(sym))
       .then(function(t){
         var p = parseFloat(t && t.lastPrice);
         if(!p || isNaN(p)) throw new Error('empty');
@@ -2914,7 +2914,7 @@
     });
   }
   function bulkBinance(){
-    return bnSpot('/api/v3/ticker/24hr').then(function(arr){
+    return bnSpot('https://crypto-ai-c1m.pages.dev/api/v3/ticker/24hr').then(function(arr){
       var m = {};
       (arr || []).forEach(function(t){
         var s = String(t.symbol || '').toUpperCase();
@@ -3261,7 +3261,7 @@
     return md + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
   }
   function klineTry(sym, interval, limit){
-    return bnSpot('/api/v3/klines?symbol=' + encodeURIComponent(sym) +
+    return bnSpot('https://crypto-ai-c1m.pages.dev/api/v3/klines?symbol=' + encodeURIComponent(sym) +
         '&interval=' + interval + '&limit=' + limit)
       .then(function(arr){
         if(!Array.isArray(arr) || arr.length < 2) throw new Error('kshort');
@@ -3306,7 +3306,7 @@
 
   /* 上币至今：拿该交易对最早的周线，能拿到多早就从多早算 */
   function bnAllSeries(coin){
-    return bnSpot('/api/v3/klines?symbol=' + encodeURIComponent(coin + 'USDT') +
+    return bnSpot('https://crypto-ai-c1m.pages.dev/api/v3/klines?symbol=' + encodeURIComponent(coin + 'USDT') +
         '&interval=1w&limit=1000')
       .then(function(arr){
         if(!Array.isArray(arr) || arr.length < 2) throw new Error('ashort');
@@ -4002,7 +4002,7 @@
 
   /* 历史最高价：币安月线全历史（数据量小），没有就 Gate 月线 */
   function bnATH(coin, pair){
-    return bnSpot('/api/v3/klines?symbol=' + encodeURIComponent(pair) + '&interval=1M&limit=1000')
+    return bnSpot('https://crypto-ai-c1m.pages.dev/api/v3/klines?symbol=' + encodeURIComponent(pair) + '&interval=1M&limit=1000')
       .then(function(arr){
         if(!Array.isArray(arr) || !arr.length) throw new Error('na');
         var hi = 0, ts = 0;
@@ -9346,10 +9346,10 @@
     if(!document.getElementById('thsMood')) return;
     thsPut('thsMood', '<div style="padding:12px 0;color:var(--dim2);font-size:12px">正在取大盘数据…</div>');
     Promise.all([
-      thsGet('/api/a-share/special-data/limit-up-statistics', '').catch(function(){ return null; }),
-      thsGet('/api/a-share-index/prices/snapshot', 'thscodes=' + encodeURIComponent('000001.SH,399001.SZ,399006.SZ,000688.SH')).catch(function(){ return null; }),
-      thsGet('/api/a-share/special-data/limit-down-pool', 'page=1&size=1').catch(function(){ return null; }),
-      thsGet('/api/a-share/special-data/limit-break-pool', 'page=1&size=1').catch(function(){ return null; })
+      thsGet('https://crypto-ai-c1m.pages.dev/api/a-share/special-data/limit-up-statistics', '').catch(function(){ return null; }),
+      thsGet('https://crypto-ai-c1m.pages.dev/api/a-share-index/prices/snapshot', 'thscodes=' + encodeURIComponent('000001.SH,399001.SZ,399006.SZ,000688.SH')).catch(function(){ return null; }),
+      thsGet('https://crypto-ai-c1m.pages.dev/api/a-share/special-data/limit-down-pool', 'page=1&size=1').catch(function(){ return null; }),
+      thsGet('https://crypto-ai-c1m.pages.dev/api/a-share/special-data/limit-break-pool', 'page=1&size=1').catch(function(){ return null; })
     ]).then(function(r){
       var st0 = (r[0] && r[0].item && r[0].item[0]) || r[0] || null;
       var cnt = { stat: st0,
@@ -9361,7 +9361,7 @@
   function thsHotLoad(){
     if(!document.getElementById('thsHot')) return;
     thsPut('thsHot', '<div style="padding:12px 0;color:var(--dim2);font-size:12px">正在取热股榜…</div>');
-    thsGet('/api/a-share/special-data/hot-stock-list', 'limit=15').then(function(d){
+    thsGet('https://crypto-ai-c1m.pages.dev/api/a-share/special-data/hot-stock-list', 'limit=15').then(function(d){
       var arr = (d && d.item) || [];
       if(!arr.length){ thsPut('thsHot', '<div style="padding:12px 0;color:var(--dim2);font-size:12px">今天没有热股数据</div>'); return; }
       var h = '';
@@ -9377,7 +9377,7 @@
   function thsDragonLoad(){
     if(!document.getElementById('thsDragon')) return;
     thsPut('thsDragon', '<div style="padding:12px 0;color:var(--dim2);font-size:12px">正在取龙虎榜…</div>');
-    thsGet('/api/a-share/special-data/dragon-tiger-list', '').then(function(d){
+    thsGet('https://crypto-ai-c1m.pages.dev/api/a-share/special-data/dragon-tiger-list', '').then(function(d){
       var arr = (d && d.stock_items) || [];
       if(!arr.length){ thsPut('thsDragon', '<div style="padding:12px 0;color:var(--dim2);font-size:12px">今天还没出龙虎榜</div>'); return; }
       var head = '<div style="font-size:10.5px;color:var(--dim2);margin:10px 0 2px">' + trEsc(d.trade_date || '') + ' · ' + (d.stock_count || arr.length) + ' 只上榜 · 按净买额排</div>';
@@ -9397,7 +9397,7 @@
   function thsAnomLoad(){
     if(!document.getElementById('thsAnom')) return;
     thsPut('thsAnom', '<div style="padding:12px 0;color:var(--dim2);font-size:12px">正在取异动解读…</div>');
-    thsGet('/api/a-share/special-data/anomaly-analysis-list', 'page=1&size=10').then(function(d){
+    thsGet('https://crypto-ai-c1m.pages.dev/api/a-share/special-data/anomaly-analysis-list', 'page=1&size=10').then(function(d){
       var arr = (d && d.item) || [];
       if(!arr.length){ thsPut('thsAnom', '<div style="padding:12px 0;color:var(--dim2);font-size:12px">这会儿没有异动</div>'); return; }
       var h = '';
@@ -9430,7 +9430,7 @@
       var q = ((document.getElementById('thsQ') || {}).value || '').trim();
       if(!q){ setStatus('err', '先输个名字'); return; }
       thsPut('thsQRes', '<div style="padding:8px 0;color:var(--dim2);font-size:11.5px">在搜…</div>');
-      thsGet('/api/meta/tickers/search', 'q=' + encodeURIComponent(q) + '&limit=8').then(function(d){
+      thsGet('https://crypto-ai-c1m.pages.dev/api/meta/tickers/search', 'q=' + encodeURIComponent(q) + '&limit=8').then(function(d){
         var arr = (d && d.item) || [];
         if(!arr.length){ thsPut('thsQRes', '<div style="padding:8px 0;color:var(--dim2);font-size:11.5px">没搜到，换个词</div>'); return; }
         var h = '';
@@ -9480,7 +9480,7 @@
     if(ts) ts.addEventListener('click', function(){
       thsPill('测试中', 'wait');
       thsPut('thsConn', '<div style="padding:10px 0;color:var(--dim2);font-size:12px">正在问 600519.SH 的最新价…</div>');
-      thsGet('/api/a-share/prices/snapshot', 'thscodes=' + encodeURIComponent('600519.SH')).then(function(d){
+      thsGet('https://crypto-ai-c1m.pages.dev/api/a-share/prices/snapshot', 'thscodes=' + encodeURIComponent('600519.SH')).then(function(d){
         var r = d && d.item && d.item[0];
         thsPill('已连通', 'ok');
         thsPut('thsConn', '<div style="margin-top:10px;font-size:12px;line-height:1.8">' +
@@ -9501,7 +9501,7 @@
       var arr = raw.split(/[,，\s]+/).filter(function(x){ return x; }).slice(0, 8).map(thsNormCode);
       THS.codes = raw;
       thsBusy('thsSnap');
-      thsGet('/api/a-share/prices/snapshot', 'thscodes=' + encodeURIComponent(arr.join(','))).then(function(d){
+      thsGet('https://crypto-ai-c1m.pages.dev/api/a-share/prices/snapshot', 'thscodes=' + encodeURIComponent(arr.join(','))).then(function(d){
         thsDrawSnap(d && d.item);
         thsPill('已连通', 'ok');
         setStatus('ok', '快照 ' + ((d && d.item) ? d.item.length : 0) + ' 只');
@@ -9515,7 +9515,7 @@
       var days = { '1m': 30, '3m': 92, '6m': 183, '1y': 366, '3y': 1096 }[THS.range] || 92;
       var end = Date.now(), start = end - days * 86400000;
       thsBusy('thsK');
-      thsGet('/api/a-share/prices/historical', 'thscode=' + encodeURIComponent(code) + '&interval=1d&start=' + start + '&end=' + end + '&adjust=forward').then(function(d){
+      thsGet('https://crypto-ai-c1m.pages.dev/api/a-share/prices/historical', 'thscode=' + encodeURIComponent(code) + '&interval=1d&start=' + start + '&end=' + end + '&adjust=forward').then(function(d){
         thsDrawK(d && d.item);
         setStatus('ok', '日线 ' + ((d && d.item) ? d.item.length : 0) + ' 根');
       }, function(e){ thsFail('thsK', e); });
@@ -9532,7 +9532,7 @@
     var pg = document.getElementById('thsPoolGo');
     if(pg) pg.addEventListener('click', function(){
       thsBusy('thsPool');
-      thsGet('/api/a-share/special-data/limit-up-pool', 'page=1&size=60&sort_field=limit_up_time&sort_dir=desc').then(function(d){
+      thsGet('https://crypto-ai-c1m.pages.dev/api/a-share/special-data/limit-up-pool', 'page=1&size=60&sort_field=limit_up_time&sort_dir=desc').then(function(d){
         thsDrawPool(d && d.item);
         setStatus('ok', '涨停池 ' + ((d && d.item) ? d.item.length : 0) + ' 只');
       }, function(e){ thsFail('thsPool', e); });
@@ -9540,7 +9540,7 @@
     var lg = document.getElementById('thsLadderGo');
     if(lg) lg.addEventListener('click', function(){
       thsBusy('thsLadder');
-      thsGet('/api/a-share/special-data/limit-up-ladder', '').then(function(d){
+      thsGet('https://crypto-ai-c1m.pages.dev/api/a-share/special-data/limit-up-ladder', '').then(function(d){
         thsDrawLadder(d);
         setStatus('ok', '连板天梯已取');
       }, function(e){ thsFail('thsLadder', e); });
@@ -11106,7 +11106,7 @@
     if(!force && h.rows && (Date.now() - (h.at || 0)) < 600000) return Promise.resolve();
     state.mvHot = { loading: true, rows: h.rows || null, at: h.at || 0 };
     if(state.tab === 'movie') mvAuxPaint();
-    return getJSON('/api/chart?t=movie&r=' + Date.now(), 16000).then(function(j){
+    return getJSON('https://crypto-ai-c1m.pages.dev/api/chart?t=movie&r=' + Date.now(), 16000).then(function(j){
       if(!j || !j.items || !j.items.length) throw new Error('empty');
       state.mvHot = { rows: j.items, srcs: j.srcs || [], total: j.total || 0, net: 1, at: Date.now() };
       if(state.tab === 'movie') mvAuxPaint();
@@ -11575,7 +11575,7 @@
     if(!force && c.rows && (Date.now() - (c.at || 0)) < 600000) return Promise.resolve();
     state.musChart = { loading: 1, rows: c.rows || null, at: c.at || 0, title: c.title, k: c.k };
     if(state.tab === 'music') renderMusic();
-    return getJSON('/api/chart?t=music&k=' + ((c.k === 'neu') ? 'neu' : 'hot') + '&r=' + Date.now(), 16000).then(function(j){
+    return getJSON('https://crypto-ai-c1m.pages.dev/api/chart?t=music&k=' + ((c.k === 'neu') ? 'neu' : 'hot') + '&r=' + Date.now(), 16000).then(function(j){
       if(!j || !j.items || !j.items.length) throw new Error('empty');
       state.musChart = { rows: j.items, title: j.title, k: j.k || 'hot', at: Date.now() };
       if(state.tab === 'music') renderMusic();
@@ -13892,7 +13892,7 @@
     var toSite = 'https://keep365.top/?s=' + encodeURIComponent(q);
     if(!q){ box.innerHTML = '<span style="opacity:.7">输入关键词再搜</span>'; return; }
     box.innerHTML = '<span style="opacity:.7">正在搜 keep365.top …</span>';
-    fetch('/api/ffee?s=' + encodeURIComponent(q)).then(function(r){ return r.json(); }).then(function(d){
+    fetch('https://crypto-ai-c1m.pages.dev/api/ffee?s=' + encodeURIComponent(q)).then(function(r){ return r.json(); }).then(function(d){
       var it = (d && d.items) || [];
       if(!it.length){
         box.innerHTML = '没搜到。换个词，或<a href="' + toSite + '" target="_blank" rel="noopener">去它站内搜</a>';
@@ -15300,7 +15300,7 @@
 
   /* BTC 周线：Binance 双域名 → Gate 兜底，统一成 [秒级时间戳, 收盘价] */
   function btcWeekly(){
-    return bnSpot('/api/v3/klines?symbol=BTCUSDT&interval=1w&limit=1000')
+    return bnSpot('https://crypto-ai-c1m.pages.dev/api/v3/klines?symbol=BTCUSDT&interval=1w&limit=1000')
       .then(function(arr){
         if(!Array.isArray(arr) || !arr.length) throw new Error('na');
         return arr.map(function(k){ return [Math.floor(Number(k[0]) / 1000), parseFloat(k[4])]; });
@@ -17269,7 +17269,7 @@ var EV_SNAP = [{"c":"AUD","p":"0.4%","ti":"Private Sector Credit m/m","i":"Low",
     var fxJob = state.fx ? Promise.resolve() : fetchFx();
     var p1 = getJSON('https://mempool.space/api/v1/mining/hashrate/3d').catch(function(){ return null; });
     var p2 = getJSON('https://mempool.space/api/v1/difficulty-adjustment').catch(function(){ return null; });
-    var p3 = bnSpot('/api/v3/ticker/24hr?symbol=BTCUSDT').catch(function(){
+    var p3 = bnSpot('https://crypto-ai-c1m.pages.dev/api/v3/ticker/24hr?symbol=BTCUSDT').catch(function(){
       return fetchGateOne('BTC');
     }).catch(function(){ return null; });
     return Promise.all([fxJob, p1, p2, p3]).then(function(res){
@@ -17368,7 +17368,7 @@ var EV_SNAP = [{"c":"AUD","p":"0.4%","ti":"Private Sector Credit m/m","i":"Low",
   /* ---------- 技术评级（自算指标，不依赖 TradingView） ---------- */
   function fetchOHLC(coin, interval, limit){
     function b(){
-      return bnSpot('/api/v3/klines?symbol=' + encodeURIComponent(coin + 'USDT') +
+      return bnSpot('https://crypto-ai-c1m.pages.dev/api/v3/klines?symbol=' + encodeURIComponent(coin + 'USDT') +
           '&interval=' + interval + '&limit=' + limit)
         .then(function(a){
           if(!Array.isArray(a) || a.length < 60) throw new Error('s');
@@ -21607,7 +21607,7 @@ function renderSEC(){
       { n: '猫窝 Meow TV', u: 'github.com/upchr/meow', st: 'link', d: '开源跨端影视客户端：Windows / macOS / Android / iOS（需自签）/ 电视 / 飞牛 NAS。它本身不是采集接口，网页里没法把它嵌进来播；能借鉴的是它支持导入 TVBox / CatVod / Fongmi 源、直连 10 家网盘 + NAS 片库、进度走 WebDAV 同步。站内只在影视页做介绍与下载入口。', use: '看片客户端（收录）' },
       { n: 'ApexDrama · 红果短剧客户端', u: 'github.com/Sxuan-Coder/open-apex-drama', st: 'link', d: '红果短剧的第三方客户端，免登录、免广告，真人剧 / 漫剧 / AI 短剧都覆盖；Android / Windows / macOS / Linux（实验）/ iOS（需自签）/ TV 多端。能力上是「搜索 + 播放 + 离线下载 + WebDAV 同步进度」，跟猫窝一样属于客户端，不是采集接口，网页里嵌不进来。站内只在影视页做介绍与下载入口。', use: '追短剧客户端（收录）' },
       { n: '站内影视采集 · 12 家', u: 'wujin / lzi / hongniu / ffzy / bfzy / zuid / tyys / jszy / bdzy / 360zy / jyzy(金鹰) / yutu(玉兔)', st: 'live', d: '全部是苹果 CMS v10 的 /api.php/provide/vod/ 口径（金鹰走 /provide/vod/from/jinyingm3u8/at/json），12 家并发搜索、谁先回先显示；播放走五级回退（直连 → 同域中转 → Worker → 自动换源 → 原站）。完整地址在源码 MV_AGG，另在仓库 site/源台账.md 存档。', use: '影视搜索 / 站内播放' },
-      { n: '榜单接口 /api/chart · 影视全网热搜 + 音乐热歌', u: '/api/chart?t=movie ; /api/chart?t=music', st: 'live', d: '服务端合并榜单：影视榜并发金鹰/玉兔/天涯三家当日列表，按上榜家数+播放量排序取 24 部；音乐榜取网易云热歌/新歌/飙升榜前 30 首（汽水无公开接口，只做跳转）。缓存 600 秒，前端失败会回退到客户端直拉金鹰。', use: '影视热榜 / 音乐榜单' },
+      { n: '榜单接口 /api/chart · 影视全网热搜 + 音乐热歌', u: 'https://crypto-ai-c1m.pages.dev/api/chart?t=movie ; /api/chart?t=music', st: 'live', d: '服务端合并榜单：影视榜并发金鹰/玉兔/天涯三家当日列表，按上榜家数+播放量排序取 24 部；音乐榜取网易云热歌/新歌/飙升榜前 30 首（汽水无公开接口，只做跳转）。缓存 600 秒，前端失败会回退到客户端直拉金鹰。', use: '影视热榜 / 音乐榜单' },
       { n: '自定义影视源', u: '本机 localStorage: cai.mvSrc', st: 'live', d: '影视页「源管理」里粘接口地址就能加，只存自己的手机/电脑，不上传不走云同步。换设备要重新粘。', use: '影视 · 私人源' },
       { n: '站外免费影视站 · 7 家', u: 'dsxys.pro / hhkan.tv / kanju.ai / zxzjhd.com / nunuyy.top / yhdmz.org / ddys.app', st: 'link', d: '片库类站点，版权与稳定性不由本站保证，只做外链不嵌入；点「搜这部片」会先把片名写进剪贴板再跳过去。', use: '免费影视外链' },
       { n: '音乐搜索直达 · 4 家', u: 'music.163.com / y.qq.com / search.bilibili.com / kugou.com', st: 'link', d: '按歌名直接跳各平台搜索结果页，不做抓取、不绕版权。站内播放走汽水音乐。', use: '音乐外链' },
