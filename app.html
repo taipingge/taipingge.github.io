@@ -10480,6 +10480,7 @@
     '#mvOv.mvp-fs{position:fixed;left:0;top:0;right:0;bottom:0;width:100%;height:100%;z-index:99999}',
     '#mvOv.mvp-fs .mvp-bar{padding-bottom:calc(10px + env(safe-area-inset-bottom))}',
     '#mvOv.mvp-fs>div:first-child,#mvOv.mvp-fs #mvTip{display:none!important}',
+    '#mvOv.mvp-wide>div:first-child,#mvOv.mvp-wide #mvTip{display:none!important}',
     /* 伪横屏：整层转 90°。用 translateX(100vw) rotate(90deg) + left/top 原点，iOS 上也稳 */
     '#mvOv.mvp-rot90{left:0 !important;top:0 !important;right:auto !important;bottom:auto !important;width:100vh !important;height:100vw !important;margin:0 !important;transform:translateX(100vw) rotate(90deg);transform-origin:top left}',
     '#mvOv .mvp-hud{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.66);color:#fff;font-size:13px;padding:9px 15px;border-radius:12px;opacity:0;transition:opacity .16s;pointer-events:none;z-index:20;white-space:nowrap}',
@@ -10487,6 +10488,12 @@
     '#mvOv .mvp-back{background:rgba(255,255,255,.13);border:0;color:#fff;font-size:16px;line-height:1;padding:7px 12px;border-radius:9px;flex:0 0 auto}',
     '#mvOv .mvp-stage{touch-action:none}',
     '#mvOv .mvp-dim{position:absolute;left:0;top:0;right:0;bottom:0;background:#000;opacity:0;pointer-events:none;z-index:2}',
+    '#mvOv{overflow:hidden}',
+    /* 全屏时浮在画面左上角的返回（退播放），只在全屏出现 */
+    '#mvOv .mvp-fbk{position:absolute;left:10px;top:10px;z-index:12;display:none;width:40px;height:40px;border-radius:50%;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.22);color:#fff;font-size:19px;line-height:1;padding:0;align-items:center;justify-content:center}',
+    '#mvOv.mvp-fs .mvp-fbk{display:flex}',
+    /* 窄屏（iPhone 竖屏）控件压缩，保证 ⛶ / 📺 不被挤出去 */
+    '@media (max-width:430px){#mvOv .mvp-bar{padding:5px 8px calc(6px + env(safe-area-inset-bottom))}#mvOv .mvp-btn{padding:5px 6px;font-size:12px;min-width:29px;border-radius:8px}#mvOv .mvp-time{font-size:10.5px}#mvOv .mvp-row{gap:4px}}',
     '#mvOv .mvp-ttl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;font-weight:700}',
     '@media (max-height:560px){#mvOv>div:first-child{padding:6px 10px!important}#mvOv .mvp-bar{padding:3px 10px calc(5px + env(safe-area-inset-bottom))!important}#mvOv .mvp-btn{padding:5px 8px!important;font-size:12px!important;min-width:30px!important}#mvOv .mvp-seek{height:16px!important}#mvOv #mvTip{display:none!important}#mvOv .mvp-time{font-size:11px!important}}'
   ].join('');
@@ -10498,6 +10505,44 @@
   var MVP_ROT = !MVP_IOS && /Android|iPhone|iPad|iPod|Mobile|HarmonyOS/i.test(navigator.userAgent) && !/TV|BRAVIA|SHIELD|AFT[A-Z0-9]|SMART-TV|Web0S|Tizen/i.test(navigator.userAgent);
 
   function mvpOvEl(){ return document.getElementById('mvOv'); }
+  /* iOS Safari / 微信 WebView 上 flex + 100vh 有时算不出高度，整层会塌成窄条。
+     这里直接用 JS 把宽高按 px 写死到 ov / stage 上，彻底绕开 calc 与 flex 的差异。 */
+  function mvpLayout(){
+    var ov = mvpOvEl();
+    if(!ov || ov.style.display === 'none') return;
+    if(ov.classList.contains('mvp-rot90')) return;
+    var W = window.innerWidth || document.documentElement.clientWidth || 390;
+    var H = window.innerHeight || document.documentElement.clientHeight || 844;
+    ov.style.setProperty('left', '0px', 'important');
+    ov.style.setProperty('top', '0px', 'important');
+    ov.style.setProperty('right', 'auto', 'important');
+    ov.style.setProperty('bottom', 'auto', 'important');
+    ov.style.setProperty('width', W + 'px', 'important');
+    ov.style.setProperty('height', H + 'px', 'important');
+    ov.style.setProperty('display', 'flex', 'important');
+    ov.style.setProperty('flex-direction', 'column', 'important');
+    var head = ov.firstElementChild;
+    var tip = document.getElementById('mvTip');
+    var bar = ov.querySelector('.mvp-bar');
+    var stage = ov.querySelector('.mvp-stage');
+    var fs = ov.classList.contains('mvp-fs');
+    var wide = (W > H) && Math.min(W, H) < 620;
+    if(wide) ov.classList.add('mvp-wide'); else ov.classList.remove('mvp-wide');
+    var used = 0;
+    if(!fs && !wide){
+      if(head && head.offsetHeight) used += head.offsetHeight;
+      if(tip && tip.offsetHeight) used += tip.offsetHeight;
+    }
+    if(bar && bar.offsetHeight) used += bar.offsetHeight;
+    var sh = Math.max(90, H - used);
+    if(stage){
+      stage.style.setProperty('width', W + 'px', 'important');
+      stage.style.setProperty('height', sh + 'px', 'important');
+      stage.style.setProperty('flex', '0 0 auto', 'important');
+      stage.style.setProperty('min-height', '0', 'important');
+    }
+  }
+  window.mvpLayout = mvpLayout;
   function mvpVidEl(){ return document.getElementById('mvVid'); }
   function mvpHasShell(){ return !!(window.CAFs && window.CAFs.enter); }
   function mvpIsFs(){
@@ -10561,6 +10606,7 @@
     try{ if(ov.requestFullscreen) ov.requestFullscreen().catch(function(){}); }catch(e){}
     mvpSetLand(1);
     mvpFsPaint();
+    mvpLayout(); setTimeout(mvpLayout, 120);
   }
   function mvpExitFs(){
     var ov = mvpOvEl();
@@ -10572,6 +10618,7 @@
     try{ if(screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); }catch(e){}
     MVP_LAND = 0;
     mvpFsPaint();
+    mvpLayout(); setTimeout(mvpLayout, 120);
   }
   function mvpToggleFs(){
     if(MVP_FS) mvpExitFs(); else mvpEnterFs();
@@ -10607,11 +10654,37 @@
         '<button id="mvpFit" class="mvp-btn">适应</button>' +
         '<button id="mvpRate" class="mvp-btn">1×</button>' +
         '<button id="mvpMute" class="mvp-btn">🔊</button>' +
+        '<button id="mvpPip" class="mvp-btn" title="画中画" style="display:none">📺</button>' +
         '<button id="mvpRot" class="mvp-btn" title="转屏">⟳</button>' +
         '<button id="mvpFull" class="mvp-btn" title="全屏">⛶</button>' +
       '</div>';
     var host = (v.closest && v.closest('.mvp-stage')) || v;
     if(host.parentNode) host.parentNode.insertBefore(bar, host.nextSibling);
+
+    /* 全屏时标题栏会藏起来，这里在画面左上角单独放一个返回（退出播放） */
+    var hostStage = (v.closest && v.closest('.mvp-stage')) || host;
+    if(hostStage && !document.getElementById('mvpFbk')){
+      var fbk = document.createElement('button');
+      fbk.id = 'mvpFbk';
+      fbk.className = 'mvp-fbk';
+      fbk.setAttribute('title', '退出播放');
+      fbk.textContent = '‹';
+      fbk.style.fontSize = '26px';
+      fbk.style.paddingBottom = '4px';
+      hostStage.appendChild(fbk);
+      fbk.addEventListener('click', function(ev){
+        ev.stopPropagation();
+        var xb = document.getElementById('mvBack') || document.getElementById('mvX');
+        if(xb) xb.click();
+      });
+    }
+    /* 屏幕转向 / 尺寸变化时重算，保证永远铺满不会塌 */
+    if(!window.__mvpLay){
+      window.__mvpLay = 1;
+      var relayout = function(){ try{ mvpLayout(); }catch(e){} };
+      window.addEventListener('resize', relayout);
+      window.addEventListener('orientationchange', function(){ setTimeout(relayout, 260); });
+    }
 
     var hud = document.createElement('div');
     hud.id = 'mvpHud';
@@ -10639,6 +10712,31 @@
     var muteBtn = bar.querySelector('#mvpMute');
     var fullBtn = bar.querySelector('#mvpFull');
     var fitBtn = bar.querySelector('#mvpFit');
+    var pipBtn = bar.querySelector('#mvpPip');
+    var rotBtnH = bar.querySelector('#mvpRot');
+    /* iPhone 上锁不住横屏，伪横屏会看着歪，把转屏键收掉，只留全屏 + 画中画 */
+    if(MVP_IOS && rotBtnH) rotBtnH.style.display = 'none';
+    /* 画中画：桌面/安卓走标准 API，iOS Safari 走 webkitSetPresentationMode */
+    var PIP_MODE = (typeof v.webkitSetPresentationMode === 'function' && typeof v.webkitSupportsPresentationMode === 'function' && v.webkitSupportsPresentationMode('picture-in-picture')) ? 'ios'
+                 : (document.pictureInPictureEnabled && typeof v.requestPictureInPicture === 'function') ? 'std' : '';
+    if(pipBtn && PIP_MODE) pipBtn.style.display = '';
+    function pipToggle(){
+      try{
+        if(PIP_MODE === 'ios'){
+          var on = v.webkitPresentationMode === 'picture-in-picture';
+          v.webkitSetPresentationMode(on ? 'inline' : 'picture-in-picture');
+          mvpHud(on ? '已退出画中画' : '已进入画中画');
+          return;
+        }
+        if(document.pictureInPictureElement){
+          document.exitPictureInPicture();
+          mvpHud('已退出画中画');
+        }else{
+          v.requestPictureInPicture().catch(function(){ mvpHud('当前片源不支持画中画'); });
+        }
+      }catch(e){ mvpHud('这台设备不支持画中画'); }
+    }
+    if(pipBtn) pipBtn.addEventListener('click', pipToggle);
     var scrubbing = false;
 
     /* 画面比例：记住上次选择 */
@@ -10757,7 +10855,7 @@
       g.y0 = t.clientY;
       g.b0 = bri;
       g.v0 = v.muted ? 0 : v.volume;
-      g.mode = (rel < 0.42) ? 'bri' : (rel > 0.58 ? 'vol' : '');
+      g.mode = (rel < 0.5) ? 'bri' : 'vol';
     }, {passive:true});
     stageEl.addEventListener('touchmove', function(e){
       if(!g.on || !g.mode || e.touches.length !== 1) return;
@@ -10837,34 +10935,10 @@
     if(MVP_IOS && window.innerHeight >= window.innerWidth){
       setTimeout(function(){ mvpHud('手机横过来看更清楚'); }, 1600);
     }
-    /* 老 iOS / 微信 WebView 兜底：布局塌成窄条时强制铺满 */
-    setTimeout(function(){
-      var vv = document.getElementById('mvVid'), oo = document.getElementById('mvOv');
-      if(!vv || !oo || oo.style.display === 'none') return;
-      var W = window.innerWidth || document.documentElement.clientWidth || 390;
-      var r = vv.getBoundingClientRect(), ro = oo.getBoundingClientRect();
-      if(ro.width < W * 0.7 || r.width < W * 0.6){
-        oo.style.setProperty('left','0','important');
-        oo.style.setProperty('top','0','important');
-        oo.style.setProperty('right','0','important');
-        oo.style.setProperty('bottom','0','important');
-        oo.style.setProperty('width','100%','important');
-        oo.style.setProperty('height','100%','important');
-        oo.style.setProperty('display','flex','important');
-        oo.style.setProperty('flex-direction','column','important');
-        var st = vv.parentNode;
-        if(st && st.className === 'mvp-stage'){
-          st.style.setProperty('width','100%','important');
-          st.style.setProperty('flex','1 1 auto','important');
-          st.style.setProperty('min-height','0','important');
-        }
-        vv.style.setProperty('position','absolute','important');
-        vv.style.setProperty('left','0','important');
-        vv.style.setProperty('top','0','important');
-        vv.style.setProperty('width','100%','important');
-        vv.style.setProperty('height','100%','important');
-      }
-    }, 500);
+    /* iPhone/微信 WebView 上 flex+100vh 算不准，直接用 px 写死铺满（300ms 后再校一次，防止地址栏收起导致的视口变化） */
+    mvpLayout();
+    setTimeout(function(){ if(window.mvpLayout) mvpLayout(); }, 260);
+    setTimeout(function(){ if(window.mvpLayout) mvpLayout(); }, 700);
     document.getElementById('mvT').textContent = title || '';
     var out = document.getElementById('mvOut');
     out.href = url;
@@ -15899,7 +15973,7 @@
       };
     });
   }
-  var BUILD = '2026-12-30.150';
+  var BUILD = '2026-12-30.151';
   var EV_TTL = 300000;
   var EV_AKEY = 'coinprices.evann.v4';
   var EV_MKEY = 'coinprices.evmacro.v4';
