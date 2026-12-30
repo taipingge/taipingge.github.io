@@ -1418,10 +1418,11 @@
       <div class="side-item" data-tab="ext"><span class="ic">🧩</span>扩展库 · 技能开源</div>
     </div>
 
-    <div class="side-hd" data-grp="m"><span>影视 · 音乐</span><i class="car"></i></div>
+    <div class="side-hd" data-grp="m"><span>影音娱乐</span><i class="car"></i></div>
     <div class="side-grp" data-grp="m">
       <div class="side-item" data-tab="movie"><span class="ic">🎬</span>影视</div>
       <div class="side-item" data-tab="music"><span class="ic">🎵</span>音乐</div>
+      <div class="side-item" data-tab="game"><span class="ic">🎮</span>游戏</div>
     </div>
 
     <div class="side-hd" data-grp="set"><span>设置</span><i class="car"></i></div>
@@ -1533,7 +1534,7 @@
     top:'市值榜', glob:'全球总览', look:'外观设置', daily:'每日日报',
     hot:'全市场热榜', ta:'TA 评级', ca:'CA 查询', radar:'异动雷达',
     tr:'翻译 · 中英互译',
-    calc:'币圈计算器', dev:'站内小工具', movie:'影视', music:'音乐', feed:'工具情报',
+    calc:'币圈计算器', dev:'站内小工具', movie:'影视', music:'音乐', game:'游戏', feed:'工具情报',
     vdl:'视频下载', nav:'常用网站导航', exch:'币圈站点大全 · 交易所 / 数据站', ext:'扩展库 · 技能 / 开源 / 代理', deal:'羊毛情报局',
     snews:'股票快讯', events:'未来事件 · 币圈日历', intel:'财经情报 · 资讯雷达', check:'站点自检 · 留档对比',
     eqn:'财经情报 · 含方程式快讯',
@@ -1876,7 +1877,8 @@
     '美股申报 SEC':'US Filings (SEC)', '策略回测台':'Strategy Backtest',
     '投研工具箱':'Research Toolkit', '数据源台账':'Data Sources', '开源商店':'Open-source Store',
     '站点自检':'Site Check', '更新日志':'Changelog',
-    '链上 · 周期':'On-chain · Cycles', '链上工具':'On-chain Tools', '情绪 · 估值':'Sentiment · Valuation',
+    '链上 · 周期':'On-chain Cycles', '影音娱乐':'Media & Play', '游戏':'Games',
+    '链上工具':'On-chain Tools', '情绪 · 估值':'Sentiment · Valuation',
     '日历 · 公告':'Calendar · Notices', '小工具':'Utilities', '影视 · 音乐':'Media',
     '生活工具':'Life Tools', '提醒 · 设置':'Alerts · Settings',
     /* 页面名 */
@@ -2031,6 +2033,7 @@
       else if(t === 'dev'){ renderDev(); }
       else if(t === 'movie'){ renderMovie(); }
       else if(t === 'music'){ renderMusic(); }
+      else if(t === 'game'){ renderGame(); }
       else if(t === 'feed'){ renderFeed(); }
       else if(t === 'vdl'){ renderVDL(); }
       else if(t === 'nav'){ renderNav(); }
@@ -5771,7 +5774,7 @@
       state.tab === 'ta' || state.tab === 'hot' || state.tab === 'ca' ||
       state.tab === 'radar' || state.tab === 'calc' || state.tab === 'events' ||
       state.tab === 'intel' || state.tab === 'check' ||
-      state.tab === 'dev' || state.tab === 'movie' || state.tab === 'music' ||
+      state.tab === 'dev' || state.tab === 'movie' || state.tab === 'music' || state.tab === 'game' ||
       state.tab === 'feed' || state.tab === 'vdl' || state.tab === 'nav' ||
       state.tab === 'exch' || state.tab === 'ext' || state.tab === 'deal' ||
       state.tab === 'astock' || state.tab === 'hcx' || state.tab === 'lab' || state.tab === 'bt' ||
@@ -10392,8 +10395,8 @@
         mvPlay(e.u, r.name + ' · ' + e.n, { name: r.name, sn: r.sn, sk: r.sk, epName: e.n, epIdx: idx });
       });
     });
-    /* 电影这种只有一集的，点开就直接放，不用再点一次 */
-    if(eps.length === 1){
+    /* 点开就直接放：只有一集（电影）立刻播，剧集自动从第一集开始，列表留着方便换集 */
+    if(eps.length >= 1){
       MV_ALTDONE = 0;
       mvPlay(eps[0].u, r.name + ' · ' + eps[0].n, { name: r.name, sn: r.sn, sk: r.sk, epName: eps[0].n, epIdx: 0 });
     }
@@ -10510,15 +10513,19 @@
   function mvpLayout(){
     var ov = mvpOvEl();
     if(!ov || ov.style.display === 'none') return;
-    if(ov.classList.contains('mvp-rot90')) return;
     var W = window.innerWidth || document.documentElement.clientWidth || 390;
     var H = window.innerHeight || document.documentElement.clientHeight || 844;
+    var rot = ov.classList.contains('mvp-rot90');
+    var LW = rot ? H : W;   /* 伪横屏时层是"宽=屏高、高=屏宽"，再整体转 90° */
+    var LH = rot ? W : H;
     ov.style.setProperty('left', '0px', 'important');
     ov.style.setProperty('top', '0px', 'important');
     ov.style.setProperty('right', 'auto', 'important');
     ov.style.setProperty('bottom', 'auto', 'important');
-    ov.style.setProperty('width', W + 'px', 'important');
-    ov.style.setProperty('height', H + 'px', 'important');
+    ov.style.setProperty('width', LW + 'px', 'important');
+    ov.style.setProperty('height', LH + 'px', 'important');
+    ov.style.setProperty('transform-origin', 'top left', 'important');
+    ov.style.setProperty('transform', rot ? ('translateX(' + W + 'px) rotate(90deg)') : 'none', 'important');
     ov.style.setProperty('display', 'flex', 'important');
     ov.style.setProperty('flex-direction', 'column', 'important');
     var head = ov.firstElementChild;
@@ -10526,7 +10533,7 @@
     var bar = ov.querySelector('.mvp-bar');
     var stage = ov.querySelector('.mvp-stage');
     var fs = ov.classList.contains('mvp-fs');
-    var wide = (W > H) && Math.min(W, H) < 620;
+    var wide = (LW > LH) && Math.min(LW, LH) < 620;
     if(wide) ov.classList.add('mvp-wide'); else ov.classList.remove('mvp-wide');
     var used = 0;
     if(!fs && !wide){
@@ -10534,9 +10541,9 @@
       if(tip && tip.offsetHeight) used += tip.offsetHeight;
     }
     if(bar && bar.offsetHeight) used += bar.offsetHeight;
-    var sh = Math.max(90, H - used);
+    var sh = Math.max(90, LH - used);
     if(stage){
-      stage.style.setProperty('width', W + 'px', 'important');
+      stage.style.setProperty('width', LW + 'px', 'important');
       stage.style.setProperty('height', sh + 'px', 'important');
       stage.style.setProperty('flex', '0 0 auto', 'important');
       stage.style.setProperty('min-height', '0', 'important');
@@ -10577,14 +10584,71 @@
     MVP_LAND = on ? 1 : 0;
     if(!on){
       ov.classList.remove('mvp-rot90');
+      ['width','height','left','top','right','bottom','transform','transform-origin'].forEach(function(k){
+        ov.style.removeProperty(k);
+      });
+      ov.style.setProperty('transform', 'none', 'important');
+      var stg0 = ov.querySelector('.mvp-stage');
+      if(stg0){
+        ['width','height','flex','min-height'].forEach(function(k){ stg0.style.removeProperty(k); });
+      }
       try{ if(screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); }catch(e){}
+      mvpLayout();
     }else{
-      var cssRot = function(){ ov.classList.add('mvp-rot90'); };
-      try{
-        if(screen.orientation && screen.orientation.lock){
-          screen.orientation.lock('landscape').then(function(){ ov.classList.remove('mvp-rot90'); }).catch(cssRot);
-        }else cssRot();
-      }catch(e){ cssRot(); }
+      /* 安卓 Chrome / WebView 里 screen.orientation.lock 常常既不 resolve 也不 reject，
+         挂在那儿不动，表现就是"点了横屏没反应"。给它 260ms 期限，锁不住就自己转。 */
+      var decided = false;
+      var cssRot = function(){
+        if(decided) return;
+        decided = true;
+        /* mvpLayout 早前用 !important 写死了 px 宽高、退出时又写过 transform:none!important，
+           不清掉这些内联值，加了 mvp-rot90 也不会真的转（表现就是点了横屏没反应） */
+        ['width','height','left','top','right','bottom','transform','transform-origin'].forEach(function(k){
+          ov.style.removeProperty(k);
+        });
+        ov.classList.add('mvp-rot90');
+        ov.style.setProperty('width','100vh','important');
+        ov.style.setProperty('height','100vw','important');
+        ov.style.setProperty('left','0','important');
+        ov.style.setProperty('top','0','important');
+        ov.style.setProperty('transform','translateX(100vw) rotate(90deg)','important');
+        ov.style.setProperty('transform-origin','top left','important');
+        var stg = ov.querySelector('.mvp-stage');
+        if(stg){
+          ['width','height','flex','min-height'].forEach(function(k){ stg.style.removeProperty(k); });
+          stg.style.setProperty('width','100%','important');
+          stg.style.setProperty('height','auto','important');
+          stg.style.setProperty('flex','1 1 auto','important');
+          stg.style.setProperty('min-height','0','important');
+        }
+      };
+      var tryLock = function(){
+        try{
+          if(screen.orientation && screen.orientation.lock){
+            var pr = screen.orientation.lock('landscape');
+            if(pr && pr.then){
+              pr.then(function(){
+                /* 有些安卓 WebView 会「假装成功」：promise resolve 了，屏幕却没转。
+                   350ms 后量一下，还是竖的就自己把整层转 90° */
+                setTimeout(function(){
+                  if(decided) return;
+                  if(window.innerWidth > window.innerHeight){
+                    decided = true;
+                    ov.classList.remove('mvp-rot90');
+                    ['width','height','left','top','transform','transform-origin'].forEach(function(k){ ov.style.removeProperty(k); });
+                    mvpLayout();
+                  }else cssRot();
+                }, 350);
+              }).catch(cssRot);
+              return true;
+            }
+            return false;
+          }
+        }catch(e){}
+        return false;
+      };
+      if(!tryLock()) cssRot();
+      setTimeout(cssRot, 700);
     }
     mvpFsPaint();
   }
@@ -11162,7 +11226,7 @@
         '<div style="font-size:13.5px;font-weight:700">Floppy · 1200 多款老游戏合集</div>' +
         '<div class="smsub" style="margin-top:3px;line-height:1.6">《毁灭战士》《雷神之锤》《毁灭公爵3D》这类 DOS 老游戏都在里面，点开就在浏览器里跑，不用装、不用注册、不要钱。</div>' +
         '<div class="mini" style="margin-top:9px">' +
-          '<button class="cm-btn" data-open="https://playfloppy.vercel.app/#free">直接玩</button>' +
+          '<button class="cm-btn" style="width:auto;padding:7px 13px;font-size:12.5px" data-open="https://playfloppy.vercel.app/#free">直接玩</button>' +
           '<button class="cm-btn" data-open="https://playfloppy.vercel.app/">看全部 1200 款</button>' +
         '</div>' +
       '</div>' +
@@ -11170,9 +11234,9 @@
         '<div style="font-size:13.5px;font-weight:700">Poki · 1500 多款在线小游戏</div>' +
         '<div class="smsub" style="margin-top:3px;line-height:1.6">开车《Drift Boss》、摆荡《Stickman Hook》、四人乱斗《Smash Karts》；赛车、射击、体育、益智、做饭、换装分类齐全，双人同键盘和联机对战也都有。点开就玩，不装、不注册、不要钱。</div>' +
         '<div class="mini" style="margin-top:9px">' +
-          '<button class="cm-btn" data-open="https://poki.com/zh">玩热门</button>' +
-          '<button class="cm-btn" data-open="https://poki.com/zh/%E5%8F%8C%E4%BA%BA">双人同屏</button>' +
-          '<button class="cm-btn" data-open="https://poki.com/zh/%E5%A4%9A%E4%BA%BA">多人对战</button>' +
+          '<button class="cm-btn" style="width:auto;padding:7px 13px;font-size:12.5px" data-open="https://poki.com/zh">玩热门</button>' +
+          '<button class="cm-btn" style="width:auto;padding:7px 13px;font-size:12.5px" data-open="https://poki.com/zh/%E5%8F%8C%E4%BA%BA">双人同屏</button>' +
+          '<button class="cm-btn" style="width:auto;padding:7px 13px;font-size:12.5px" data-open="https://poki.com/zh/%E5%A4%9A%E4%BA%BA">多人对战</button>' +
         '</div>' +
       '</div>' +
       '</div>' +
@@ -11194,7 +11258,7 @@
         '<div class="smsub" style="margin-top:3px;line-height:1.65">电视盒子、Android TV 用的 APK 和配置都攒在一个仓库里：TVBox、影视仓、FongMi、OK影视、电视直播、K歌、B 站第三方客户端、儿童教育、工具、游戏，' +
         '每个都标了版本号、兼容情况和当前还能不能用。仓库底部顺手放好了 TVBox 接口源、直播源和多仓配置，换电视换盒子不用满世界翻。</div>' +
         '<div class="mini" style="margin-top:9px">' +
-          '<button class="cm-btn" data-open="https://github.com/youhunwl/TVAPP">去仓库</button>' +
+          '<button class="cm-btn" style="width:auto;padding:7px 13px;font-size:12.5px" data-open="https://github.com/youhunwl/TVAPP">去仓库</button>' +
           '<button class="cm-btn" data-open="https://github.com/youhunwl/TVAPP/blob/main/README.md">看接口源配置</button>' +
         '</div>' +
       '</div>' +
@@ -11548,7 +11612,7 @@
     var o = (state.mvRank || {})[mode] || {};
     var nm = mode === 'top' ? '热搜榜' : '最新上线';
     if(o.loading && !(o.rows && o.rows.length)) return '<div class="card"><div class="empty">正在拉' + nm + '…</div></div>';
-    var rows = o.rows || [];
+    var rows = mvSafe(o.rows || []);
     if(!rows.length) return '<div class="card"><div class="empty">这次一个源都没回，过会儿点右上角刷新重试</div></div>';
     var out = '<div class="tbl-hd"><span>' + (mode === 'top' ? '🔥 热搜榜' : '🆕 最新上线') + ' · ' + rows.length + ' 部</span>' +
       '<span>' + (mode === 'top' ? '近 7 天播放量' : '刚更新的在前') + '</span></div>' +
@@ -11607,14 +11671,14 @@
       Array.prototype.forEach.call(box.querySelectorAll('[data-mvrank]'), function(el){
         el.addEventListener('click', function(){
           var p2 = String(el.getAttribute('data-mvrank')).split(':');
-          var list = ((state.mvRank || {})[p2[0]] || {}).rows || [];
+          var list = mvSafe(((state.mvRank || {})[p2[0]] || {}).rows || []);
           var r = list[+p2[1]];
           if(r) mvOpen(r);
         });
       });
     }catch(e){}
     try{
-      var hot = (state.mvHot && state.mvHot.rows) || [];
+      var hot = mvSafe((state.mvHot && state.mvHot.rows) || []);
       Array.prototype.forEach.call(box.querySelectorAll('[data-mvhot]'), function(el){
         el.addEventListener('click', function(){
           var r = hot[+el.getAttribute('data-mvhot')];
@@ -11640,6 +11704,54 @@
         state.movie = { error: true };
         mvAuxPaint();
       });
+  }
+  function renderGame(){
+    var view = document.getElementById('view');
+    var h = '<div class="look-sec" style="padding-top:2px">' +
+      '<div class="cny" style="line-height:1.85">游戏都在别人家的站点里跑，本站只做入口：不用装、不用注册，点开就能玩。' +
+      '手机玩建议横过来，电脑上按 F11 全屏更爽。</div></div>';
+
+    h += '<div class="look-hd" style="margin:2px 4px 8px">在线小游戏 · Poki</div>' +
+      '<div class="navgrid one"><div class="card" style="padding:14px">' +
+      '<div style="font-size:14.5px;font-weight:700">Poki · 1500 多款，点开就玩</div>' +
+      '<div class="cny" style="margin:6px 0 10px;line-height:1.7">横冲直撞的 Drift Boss、绳子摆荡的 Stickman Hook、' +
+      '联机乱斗的 Smash Karts 都在里面，免下载直接开。</div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px">' +
+      '<button class="cm-btn" style="width:auto;padding:7px 13px;font-size:12.5px" data-open="https://poki.com/zh">热门游戏</button>' +
+      '<button class="cm-btn" style="width:auto;padding:7px 13px;font-size:12.5px" data-open="https://poki.com/zh/%E5%8F%8C%E4%BA%BA">双人同屏</button>' +
+      '<button class="cm-btn" style="width:auto;padding:7px 13px;font-size:12.5px" data-open="https://poki.com/zh/%E5%A4%9A%E4%BA%BA">多人对战</button>' +
+      '<button class="cm-btn" style="width:auto;padding:7px 13px;font-size:12.5px" data-open="https://poki.com/zh/%E6%B1%BD%E8%BD%A6">赛车驾驶</button>' +
+      '<button class="cm-btn" style="width:auto;padding:7px 13px;font-size:12.5px" data-open="https://poki.com/zh/%E5%B0%84%E5%87%BB">射击</button>' +
+      '<button class="cm-btn" style="width:auto;padding:7px 13px;font-size:12.5px" data-open="https://poki.com/zh/%E4%BD%93%E8%82%B2">体育</button>' +
+      '<button class="cm-btn" style="width:auto;padding:7px 13px;font-size:12.5px" data-open="https://poki.com/zh/%E7%9B%8A%E6%99%BA">益智</button>' +
+      '<button class="cm-btn" style="width:auto;padding:7px 13px;font-size:12.5px" data-open="https://poki.com/zh/dress-up">换装</button>' +
+      '<button class="cm-btn" style="width:auto;padding:7px 13px;font-size:12.5px" data-open="https://poki.com/zh/%E7%BB%98%E7%94%BB">画画</button>' +
+      '<button class="cm-btn" style="width:auto;padding:7px 13px;font-size:12.5px" data-open="https://poki.com/zh/%E5%81%9A%E9%A5%AD">做饭</button>' +
+      '</div></div></div>';
+
+    h += '<div class="look-hd" style="margin:16px 4px 8px">老游戏 · 电视盒子</div>' +
+      '<div class="navgrid one"><div class="card" style="padding:14px">' +
+      '<div style="font-size:14.5px;font-weight:700">Floppy · 1200 多款 DOS 老游戏</div>' +
+      '<div class="cny" style="margin:6px 0 10px;line-height:1.7">《毁灭战士》《雷神之锤》《毁灭公爵3D》这类经典都在，' +
+      '浏览器里直接跑，不要安装、不要注册、不要钱。</div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px">' +
+      '<button class="cm-btn" style="width:auto;padding:7px 13px;font-size:12.5px" data-open="https://playfloppy.vercel.app/#free">开始玩</button>' +
+      '</div></div>' +
+      '<div class="card" style="padding:14px">' +
+      '<div style="font-size:14.5px;font-weight:700">TVAPP · 电视盒子应用仓库</div>' +
+      '<div class="cny" style="margin:6px 0 10px;line-height:1.7">电视上玩的：TVBox、影视仓、FongMi、电视直播、K歌、' +
+      'B 站第三方、儿童教育、工具、游戏 APK 都攒在一个仓库里，标了版本和能不能用。</div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px">' +
+      '<button class="cm-btn" style="width:auto;padding:7px 13px;font-size:12.5px" data-open="https://github.com/youhunwl/TVAPP">打开仓库</button>' +
+      '</div></div></div>';
+
+    h += '<div class="tip" style="margin-top:12px">游戏都在对方站点里跑，本站只做入口；打不开多半是网络，换个网再试</div>';
+    view.innerHTML = h;
+    Array.prototype.forEach.call(view.querySelectorAll('[data-open]'), function(b){
+      b.addEventListener('click', function(){
+        try{ window.open(b.dataset.open, '_blank'); }catch(e){ location.href = b.dataset.open; }
+      });
+    });
   }
   function renderMusic(){
     var view = document.getElementById('view');
@@ -13468,6 +13580,11 @@
   /* 每改一版就往上加一条：v 跟 BUILD 同步，points 写这次动了什么、修了什么 bug。
      kind：新增 / 修复 / 优化 / 口径。早期版本按功能上线时间整理，细节可能不全。 */
   var LOG = [
+    {v:'2026-12-30.153', d:'12-30 15:20', kind:'新增', t:'侧栏「影视 · 音乐」改名「影音娱乐」并新增「游戏」菜单；榜单点进去直接播第一集；安卓「横屏」真的会转了', p:[
+        '侧栏那一组改叫「影音娱乐」，下面三个入口：影视 / 音乐 / 游戏。游戏页收了三块——Poki 1500 多款在线小游戏（热门、双人同屏、多人对战、赛车、射击、体育、益智、换装、画画、做饭各一个直达按钮）、Floppy 1200 多款 DOS 老游戏、《TVAPP》电视盒子应用仓库',
+        '影视的「最新上线 / 热播 / 热搜」三个榜单，现在点一行就直接开播：电影直接放，剧集从第一集开始放，选集面板留在下面方便换集，不用再点一次',
+        '安卓手机上点播放器的「横屏」之前没反应：一是有系统方向锁会「假装成功」（promise 返回成功但屏幕没转），二是整层伪旋转的宽高被内联样式写死覆盖了。现在锁完 350ms 会实测一次屏幕方向，没转就自己把整层转 90°；竖回来时把内联宽高清干净再还原，控件位置也跟着对了',
+      ]},
     {v:'2026-12-30.146', d:'12-30 12:26', kind:'修复', t:'热播榜漏了几条成人片，补齐过滤；标题改成「热播榜·当日播放量」不再和热搜榜撞名', p:[
         '热播榜走的是云端合榜（金鹰 / 玉兔 / 天涯三家合起来），过滤只加在了聚合搜索那条链路上，云端这份没过滤，所以你看到「偷拍…」「约炮…」这种混在榜里',
         '现在云端合榜、本地兜底、渲染前一共三道过滤，任何一道命中都会剔掉；标题也从「全网热搜榜」改成「热播榜 · 当日播放量」，跟上面的热搜榜按钮区分开',
@@ -15973,7 +16090,7 @@
       };
     });
   }
-  var BUILD = '2026-12-30.152';
+  var BUILD = '2026-12-30.153';
   var EV_TTL = 300000;
   var EV_AKEY = 'coinprices.evann.v4';
   var EV_MKEY = 'coinprices.evmacro.v4';
@@ -22605,6 +22722,7 @@ function renderSEC(){
     else if(tab === 'dev'){ renderDev(); setStatus('ok', '离线可用，二维码走网络'); }
     else if(tab === 'movie'){ renderMovie(); loadMvHot(); }
     else if(tab === 'music'){ renderMusic(); loadMusicTop(); loadMusicChart(); }
+    else if(tab === 'game'){ renderGame(); setStatus('ok', '点开就在对方站里玩，不占本站流量'); }
     else if(tab === 'feed'){ renderFeed(); loadFeed(1, '', false); }
     else if(tab === 'vdl'){ renderVDL(); setStatus('ok', '粘链接，一键送去解析'); }
     else if(tab === 'nav'){ renderNav(); setStatus('ok', '常用工具一站直达'); }
