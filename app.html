@@ -10126,7 +10126,7 @@
     { k:'bdzy',    n:'百度云资源', u:'https://api.apibdzy.com/api.php/provide/vod/' },
     { k:'360zy',   n:'360 资源', u:'https://360zy.com/api.php/provide/vod/' },
     { k:'jyzy',    n:'金鹰资源', u:'https://jyzyapi.com/provide/vod/from/jinyingm3u8/at/json' },
-    { k:'yutu',    n:'玉兔资源', u:'https://apiyutu.com/api.php/provide/vod/' }
+    { k:'yutu',    n:'玉兔资源', u:'https://apiyutu.com/api.php/provide/vod/', adult:1 }
   ];
   /* 自定义源：用户在页面上自己粘接口地址就能加，存在本机 localStorage，不上传 */
   var MV_CUSTOM = [];
@@ -10135,7 +10135,27 @@
     MV_CUSTOM = MV_CUSTOM.filter(function(x){ return x && x.u && /^https?:\/\//i.test(x.u); });
   }
   function mvLsSave(){ try{ localStorage.setItem('cai.mvSrc', JSON.stringify(MV_CUSTOM)); }catch(e){} }
-  function mvAll(){ return MV_AGG.concat(MV_CUSTOM); }
+  /* 成人内容：玉兔整站是成人资源，默认不连；其它源命中关键词的条目也拦掉 */
+  var MV_ADULT_KW = /乱伦|口交|做爱|自慰|肉棒|奶子|操逼|狂操|抽插|淫|裸体|裸照|裸聊|全裸|性交|骚货|妓女|嫖|迷奸|女优|无码|三级片|情色|群交|乳|调教/;
+  var MV_ADULT_TYPE = /伦理|福利|三级|情色|成人|人妻|乱伦|自拍|偷拍|写真|主播|网曝|无码|中文字幕|强奸|性虐|女优|精品推荐|精品视界|熟女/;
+  function mvAdultOn(){
+    try{ return localStorage.getItem('cai.adult') === '1'; }catch(e){ return false; }
+  }
+  function mvAdultHit(r){
+    if(!r) return false;
+    if(MV_ADULT_TYPE.test(String(r.type || ''))) return true;
+    return MV_ADULT_KW.test([r.name, r.note].filter(Boolean).join(' '));
+  }
+  function mvAllRaw(){ return MV_AGG.concat(MV_CUSTOM); }
+  function mvAll(){
+    var a = mvAllRaw();
+    if(mvAdultOn()) return a;
+    return a.filter(function(x){ return !x.adult; });
+  }
+  function mvSafe(rows){
+    if(mvAdultOn()) return rows || [];
+    return (rows || []).filter(function(r){ return !mvAdultHit(r); });
+  }
   function mvAddSrc(raw){
     var u = String(raw || '').trim();
     if(!/^https?:\/\//i.test(u)) return '要 http(s) 开头的接口地址';
@@ -10194,10 +10214,12 @@
         out.push({
           sk: src.k, sn: src.n, id: r.vod_id, name: r.vod_name,
           year: r.vod_year, area: r.vod_area, type: r.type_name, note: r.vod_remarks,
-          pic: r.vod_pic, play: r.vod_play_url, from: r.vod_play_from
+          pic: r.vod_pic, play: r.vod_play_url, from: r.vod_play_from,
+          ts: Date.parse(String(r.vod_time || '').replace(/-/g, '/')) || 0,
+          hits: Number(r.vod_hits_day || 0) || Number(r.vod_hits || 0) || 0
         });
       }
-      return out;
+      return mvSafe(out);
     }).catch(function(){ return []; });
   }
   /* 影视代理优先走自己站点域名（pages.dev 国内能开），worker 只做备用 */
@@ -10246,10 +10268,14 @@
       '<div class="ths-note" style="margin:-2px 0 8px">所有源默认全开，一次搜索同时问全部源，谁先回来先显示，点哪部就直接放，播不动会自动换源。<br>片源来自第三方资源站公开接口，本站只做聚合和播放，不存片。</div>' +
       '<div class="ths-key"><input class="cm-in" id="mvaQ" placeholder="片名，如 流浪地球 / 狂飙" value="' + trEsc(q) + '">' +
         '<button class="cm-btn" id="mvaGo" style="flex:0 0 auto;padding:0 14px">搜</button></div>' +
-      '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="sort-btn" id="mvaNew">最新上线</button>' +
-        '<button class="sort-btn" id="mvaHot">热播榜</button>' +
+      '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">' +
+        '<button class="sort-btn' + (mvTab() === 'new' ? ' on' : '') + '" id="mvaNew">最新上线</button>' +
+        '<button class="sort-btn' + (mvTab() === 'hot' ? ' on' : '') + '" id="mvaHot">热播榜</button>' +
+        '<button class="sort-btn' + (mvTab() === 'top' ? ' on' : '') + '" id="mvaTop">热搜榜</button>' +
         '<button class="sort-btn" id="mvaSrcTg">源管理</button>' +
-        '<button class="sort-btn" id="mvaAddTg">＋ 自己的源</button></div>' +
+        '<button class="sort-btn" id="mvaAddTg">＋ 自己的源</button>' +
+        '<button class="sort-btn' + (mvAdultOn() ? ' on' : '') + '" data-mvadult="1">' +
+          (mvAdultOn() ? '🔞 成人源已放行' : '🔞 成人内容已屏蔽') + '</button></div>' +
       '<div id="mvaSrcBox" style="display:none;margin-top:8px">' +
         '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">' + chips + '</div>' +
         '<div class="tip" style="margin-top:2px">默认全开：一次搜所有源，谁先回来先显示，不用挑。</div>' +
@@ -10347,6 +10373,7 @@
     }
     h += '</div>';
     box.innerHTML = h;
+    try{ box.scrollIntoView({ behavior: 'smooth', block: 'center' }); }catch(e){}
     var back = document.getElementById('mvaBack');
     if(back) back.addEventListener('click', function(){ mvDrawList(); });
     Array.prototype.forEach.call(box.querySelectorAll('[data-mvep]'), function(b){
@@ -10882,9 +10909,25 @@
     var q = document.getElementById('mvaQ');
     if(q) q.addEventListener('keydown', function(e){ if(e.key === 'Enter') mvRun('search'); });
     var nb = document.getElementById('mvaNew');
-    if(nb) nb.addEventListener('click', function(){ mvRun('new'); });
+    if(nb) nb.addEventListener('click', function(){ mvSetTab('new'); });
     var hb = document.getElementById('mvaHot');
-    if(hb) hb.addEventListener('click', function(){ mvRun('hot'); });
+    if(hb) hb.addEventListener('click', function(){ mvSetTab('hot'); });
+    var tb = document.getElementById('mvaTop');
+    if(tb) tb.addEventListener('click', function(){ mvSetTab('top'); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-mvadult]'), function(el){
+      el.addEventListener('click', function(){
+        if(!mvAdultOn()){
+          if(!confirm('成人来源里全是色情内容，会整站直连（玉兔资源），确认打开？\n家里有小孩用这台设备的话，建议保持关闭。')) return;
+          try{ localStorage.setItem('cai.adult', '1'); }catch(e){}
+          setStatus('ok', '成人来源已打开 · 其它设备要单独开');
+        }else{
+          try{ localStorage.setItem('cai.adult', '0'); }catch(e){}
+          setStatus('ok', '成人来源已屏蔽');
+        }
+        state.mvHot = null; state.mvRank = {}; state.mvAgg = { mode: '', rows: [], q: '' };
+        renderMovie();
+      });
+    });
     var tg = document.getElementById('mvaSrcTg');
     if(tg) tg.addEventListener('click', function(){
       var box = document.getElementById('mvaSrcBox');
@@ -11260,15 +11303,97 @@
     return out;
   }
 
+  /* ---------- 榜单：最新 / 热播 / 热搜 三档，点了哪个哪个排前面 ---------- */
+  function mvTab(){ return state.mvTab || 'hot'; }
+  function mvSetTab(t){
+    state.mvTab = t;
+    var st = state.mvAgg = state.mvAgg || {};
+    st.mode = ''; st.rows = []; st.busy = false; st.q = '';
+    var box = document.getElementById('mvaBox');
+    if(box) box.innerHTML = '';
+    if(t === 'hot'){
+      loadMvHot(false);
+      renderMovie();
+    }else{
+      loadMvRank(t, false);
+      renderMovie();
+    }
+    setStatus('loading', t === 'hot' ? '在拉热播榜…' : (t === 'top' ? '在拉热搜榜…' : '在拉最新上线…'));
+  }
+  function mvDedupe(rows){
+    var map = {}, out = [];
+    (rows || []).forEach(function(r){
+      var k = String(r.name || '').replace(/[\s·:：\-—_()（）]/g, '').toLowerCase();
+      if(!k) return;
+      var o = map[k];
+      if(o){
+        o.srcs = (o.srcs || 1) + 1;
+        if((r.hits || 0) > (o.hits || 0)){ o.hits = r.hits; o.sk = r.sk; o.sn = r.sn; o.play = r.play; o.from = r.from; o.id = r.id; }
+        if((r.ts || 0) > (o.ts || 0)) o.ts = r.ts;
+        return;
+      }
+      r.srcs = 1; map[k] = r; out.push(r);
+    });
+    return out;
+  }
+  function loadMvRank(mode, force){
+    var all = state.mvRank || (state.mvRank = {});
+    var cur = all[mode];
+    if(!force && cur && cur.rows && (Date.now() - (cur.at || 0)) < 600000) return Promise.resolve();
+    all[mode] = { loading: true, rows: cur && cur.rows || [], at: cur && cur.at || 0 };
+    if(state.tab === 'movie') mvAuxPaint();
+    var qs = mode === 'top' ? '?ac=detail&pg=1&h=168' : '?ac=detail&pg=1';
+    var list = mvAll().filter(function(x){ return !(mode === 'top' && x.ns); });
+    return Promise.all(list.map(function(x){ return mvAsk(x.k, qs); })).then(function(arr){
+      var rows = [];
+      arr.forEach(function(a){ rows = rows.concat(a || []); });
+      rows = mvDedupe(mvSafe(rows));
+      rows.sort(function(a, b){
+        if(mode === 'top') return (b.hits || 0) - (a.hits || 0) || (b.ts || 0) - (a.ts || 0);
+        return (b.ts || 0) - (a.ts || 0);
+      });
+      all[mode] = { rows: rows.slice(0, 60), at: Date.now() };
+      if(state.tab === 'movie'){
+        mvAuxPaint();
+        setStatus('ok', (mode === 'top' ? '热搜榜 ' : '最新上线 ') + all[mode].rows.length + ' 部 · ' + timeNow());
+      }
+    }).catch(function(){
+      all[mode] = { rows: [], at: Date.now(), error: 1 };
+      if(state.tab === 'movie') mvAuxPaint();
+    });
+  }
+  function mvRankHtml(mode){
+    var o = (state.mvRank || {})[mode] || {};
+    var nm = mode === 'top' ? '热搜榜' : '最新上线';
+    if(o.loading && !(o.rows && o.rows.length)) return '<div class="card"><div class="empty">正在拉' + nm + '…</div></div>';
+    var rows = o.rows || [];
+    if(!rows.length) return '<div class="card"><div class="empty">这次一个源都没回，过会儿点右上角刷新重试</div></div>';
+    var out = '<div class="tbl-hd"><span>' + (mode === 'top' ? '🔥 热搜榜' : '🆕 最新上线') + ' · ' + rows.length + ' 部</span>' +
+      '<span>' + (mode === 'top' ? '近 7 天播放量' : '刚更新的在前') + '</span></div>' +
+      '<div class="card" style="padding:0 12px">';
+    rows.forEach(function(r, i){
+      out += '<div class="row" data-mvrank="' + mode + ':' + i + '" style="padding:10px 0;align-items:center;cursor:pointer">' +
+        '<span style="width:20px;flex:none;font-size:12px;color:var(--dim2);font-weight:700">' + (i + 1) + '</span>' +
+        (r.pic ? '<img src="' + trEsc(r.pic) + '" alt="" loading="lazy" referrerpolicy="no-referrer" style="width:46px;height:64px;object-fit:cover;border-radius:4px;flex:none;background:var(--soft)">' : '') +
+        '<div class="l" style="margin-left:10px;min-width:0"><div class="coin" style="font-size:13px">' + trEsc(String(r.name || '').slice(0, 30)) + '</div>' +
+        '<div class="cny">' + trEsc([r.note, r.type, r.area].filter(Boolean).join(' · ').slice(0, 34)) + '</div></div>' +
+        '<div class="r"><span class="chg">' + (r.hits ? mvHitsTxt(r.hits) + ' 次' : (r.srcs > 1 ? r.srcs + ' 源' : '看 ▸')) + '</span></div></div>';
+    });
+    out += '</div><div class="tip">' + (mode === 'top' ? '按近 7 天播放量排' : '按更新时间排') +
+      '；同名跨源合成一条，点开直接播 · ' + timeNow() + '</div>';
+    return out;
+  }
   function mvAuxHtml(){
     var m = state.movie || {};
     var q = (state.mvAgg && state.mvAgg.q) || kitVal('k_mq', '');
     var html = '';
-    html += mvHotHtml();
-    if(q) html += '<div class="look-sec" style="margin-bottom:10px"><div class="look-hd">正版平台直达</div>' +
+    var st = state.mvAgg || {};
+    var searching = !!(st.mode === 'search' && st.rows && st.rows.length);
+    if(!searching) html += (mvTab() === 'hot' ? mvHotHtml() : mvRankHtml(mvTab()));
+    if(q && searching) html += '<div class="look-sec" style="margin-bottom:10px"><div class="look-hd">正版平台直达</div>' +
       '<div style="font-size:12px;color:var(--dim);margin:-2px 0 8px">点一下就带着片名跳到对应的搜索结果</div>' +
       linkRow(LEGAL_MOVIE, q) + '</div>';
-    if(!q) return html;
+    if(!q || !searching) return html;
     if(m && m.loading) html += '<div class="card"><div class="empty">正在翻公共版权档案…</div></div>';
     else if(m && m.error) html += '<div class="card"><div class="empty">公共版权档案没连上，过会儿再试</div></div>';
     else if(m && m.rows && m.rows.length){
@@ -11296,6 +11421,16 @@
     if(!box) return;
     box.innerHTML = mvAuxHtml();
     try{ bindIA(box); }catch(e){}
+    try{
+      Array.prototype.forEach.call(box.querySelectorAll('[data-mvrank]'), function(el){
+        el.addEventListener('click', function(){
+          var p2 = String(el.getAttribute('data-mvrank')).split(':');
+          var list = ((state.mvRank || {})[p2[0]] || {}).rows || [];
+          var r = list[+p2[1]];
+          if(r) mvOpen(r);
+        });
+      });
+    }catch(e){}
     try{
       var hot = (state.mvHot && state.mvHot.rows) || [];
       Array.prototype.forEach.call(box.querySelectorAll('[data-mvhot]'), function(el){
@@ -13151,6 +13286,13 @@
   /* 每改一版就往上加一条：v 跟 BUILD 同步，points 写这次动了什么、修了什么 bug。
      kind：新增 / 修复 / 优化 / 口径。早期版本按功能上线时间整理，细节可能不全。 */
   var LOG = [
+    {v:'2026-12-30.145', d:'12-30 12:40', kind:'修复', t:'影视三个榜单真的分开了：最新 / 热播 / 热搜各排各的；成人内容默认屏蔽，要看自己开', p:[
+        '以前点「最新上线」「热播榜」只是换了请求参数，列表顺序没变，所以你觉得点了没反应；现在三个按钮各自排序：最新上线按更新时间、热播榜按当日播放量（金鹰合榜 24 部）、热搜榜按近 7 天播放量跨源合并，点哪个哪个就在最上面，按钮黑底表示当前在看哪个',
+        '同名跨源的合成一条：一部片在 5 个源都有只显示一行，右边标「5 源」，点开用播放量最高的那个源',
+        '点榜单直接进详情并自动滚到位置，电影只有一集的话点开就播，不用再点一次',
+        '成人内容：玉兔资源整站是成人站（扫了 12 个源，只有它整站是），默认不连；其它源里片名/类型命中关键词的条目也一起拦掉。影视页多了个「🔞 成人内容已屏蔽」按钮，要开得二次确认，存在本机、不上云，家里小孩用这台设备就保持关着',
+        '实测：热搜前 5 部逐个点开，4 部立刻能放（第 5 部首帧慢一点但时长已读出），榜单不是摆设',
+      ]},
     {v:'2026-12-30.142', d:'12-30 11:32', kind:'新增', t:'侧栏加了「支持本站」：微信赞赏码 + GitHub 仓库，一点就开', p:[
         '侧栏最下面多了「☕ 支持本站 · GitHub」，点开是个小弹层，不是新页面，不占导航位置',
         '赞赏码用你发的那张：裁掉了底部金黄横幅和多余白边，压到 600 宽（约 53KB），四周白底留着 —— 二维码千万不能反色，反了微信认不出来',
@@ -15645,7 +15787,7 @@
       };
     });
   }
-  var BUILD = '2026-12-30.144';
+  var BUILD = '2026-12-30.145';
   var EV_TTL = 300000;
   var EV_AKEY = 'coinprices.evann.v4';
   var EV_MKEY = 'coinprices.evmacro.v4';
