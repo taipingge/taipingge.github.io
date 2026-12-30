@@ -15973,7 +15973,7 @@
       };
     });
   }
-  var BUILD = '2026-12-30.151';
+  var BUILD = '2026-12-30.152';
   var EV_TTL = 300000;
   var EV_AKEY = 'coinprices.evann.v4';
   var EV_MKEY = 'coinprices.evmacro.v4';
@@ -22521,7 +22521,7 @@ function renderSEC(){
   }
 
   function switchTab(tab){
-    if(tab === 'home'){ location.href = './'; return; }
+    if(tab === 'home'){ location.href = './?welcome=1'; return; }
     if(tab === 'oss') tab = 'ext';   /* v.76 起开源商店并进扩展库 */
     state.tab = tab;
     state.edit = false;
@@ -23392,7 +23392,8 @@ function renderSEC(){
     });
   }
   function shareSite(){
-    var url = location.href.split('#')[0];
+    /* 分享一律用短网址（taipingge.github.io），不把 pages.dev 长地址发给别人 */
+    var url = 'https://taipingge.github.io/';
     var title = 'CRYPTO.AI · 私人行情台';
     var text = '币圈 + A股 / 港股 / 美股行情，一个网页全看完';
     if(navigator.share){
@@ -23526,7 +23527,7 @@ function renderSEC(){
       <li>影视聚合：点开就能播，看到哪自动记住，接着看</li>
     </ul>
     <button id="welGo" class="wel-go" type="button">进入应用</button>
-    <div class="wel-tip">装到手机上更顺手：<a href="./download/CRYPTO.AI.apk" id="welApk">下载安卓 APK v1.1</a><br>装过 v1.0 请先卸载旧版再装</div>
+    <div class="wel-tip">装到手机上更顺手：<a href="./download/CRYPTO.AI.apk" id="welApk">下载安卓 APK v1.2</a><br>装过 v1.0 请先卸载旧版再装</div>
   </div>
 </div>
 <script>

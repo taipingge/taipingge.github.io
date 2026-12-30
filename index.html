@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-build="2026-12-30.151" data-vat="2026-12-30 13:14">
+<html lang="zh-CN" data-build="2026-12-30.152" data-vat="2026-12-30 13:36">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -74,6 +74,9 @@
     padding:12px 14px;font-size:12.5px;color:#bfe9d8;margin-top:16px}
   footer{margin-top:34px;color:#5d6874;font-size:11.5px;text-align:center;line-height:1.9}
   footer a{color:#7f8794;text-decoration:none}
+  #copyShort{margin-left:8px;padding:2px 10px;border-radius:999px;border:1px solid rgba(22,199,132,.4);
+    background:rgba(22,199,132,.12);color:#4fd1a5;font-size:11.5px;cursor:pointer;font-family:inherit}
+  #copyShort:active{transform:scale(.96)}
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* 版本对照：当前页面 vs 线上最新 */
@@ -159,11 +162,11 @@ body{overflow-x:hidden}
   </div>
 
   <div class="dl">
-    <div class="dl-h"><b>安卓手机</b><small>APK · v1.1</small></div>
+    <div class="dl-h"><b>安卓手机</b><small>APK · v1.3</small></div>
     <p>下载后安装即可，桌面出现独立图标。壳里只装线上地址，网页更新后打开就是新版，不用重装。</p>
     <div class="row"><a class="btn btn-primary" href="./download/CRYPTO.AI.apk" download>下载 .apk</a></div>
     <p style="margin-top:8px;font-size:11.5px">首次安装手机会提示「未知来源应用」，允许安装即可；纯自用，没上应用商店。</p>
-    <p style="margin-top:6px;font-size:11.5px;color:#e0a35a">装过 v1.0 的请先卸载旧版再装 v1.1（签名换了，直接覆盖会失败）。</p>
+    <p style="margin-top:6px;font-size:11.5px;color:#e0a35a">v1.3：打开先到欢迎页，点「进入行情台」才开始。短网址连不上会自动切备用入口；两条都不通会给一页「网络还没通」，点一下就能重试，不会白屏。装过 v1.2 直接覆盖安装即可。</p>
     <p style="margin-top:6px;font-size:11.5px;color:#5d6874">也可以不装：Chrome / Edge 打开本页 → 菜单「安装应用」，效果一样。</p>
   </div>
 
@@ -186,23 +189,52 @@ body{overflow-x:hidden}
     <p style="margin:0">不登录也能用，默认走主人那套配置。要和家里人各用各的（自选币、音乐收藏分开），在侧栏「账号 / 登录」里登录或注册，新账号注册要填邀请码。</p>
   </div>
 
+  <div class="note" style="margin-top:10px">
+    这站是我一个人攒出来的，行情、提醒、影视、音乐一天天改。用着顺手就当请我喝杯咖啡，不点也完全没关系，功能一个都不会少。
+  </div>
+
+  <div class="note" style="text-align:left">
+    <b style="display:block;font-size:13px;margin-bottom:4px">这站是我一个人攒出来的</b>
+    行情、提醒、影视、音乐，一天天改出来的。用着顺手就当请我喝杯咖啡；不点也完全没关系，功能一个都不会少。<br>
+    <span style="opacity:.85">码在 App 里「支持本站」那儿，手机微信直接扫，金额你自己填，码上不预设。</span>
+  </div>
+
   <footer>
     <div>CRYPTO.AI · 自建自用 · 不是投资建议</div>
     <div id="ver"></div>
-    <div><a href="./app.html">进入行情台</a> · 源码备份已移到「账号 / 云同步」里，登录后可见</div>
+    <div style="margin-top:10px">短网址 <b style="color:#8fe8c4;font-size:13px;letter-spacing:.4px">taipingge.github.io</b>
+      <button id="copyShort" type="button">复制</button></div>
+    <div>记住这一个就够，别的都是备用入口</div>
+    <div style="margin-top:6px"><a href="./app.html">进入行情台</a> · 源码备份已移到「账号 / 云同步」里，登录后可见</div>
+    <div style="margin-top:8px">谢谢每一个愿意点开这页的人。</div>
   </footer>
+
+<script>
+/* 短网址一键复制：分享出去只用这一个地址 */
+(function(){
+  var b=document.getElementById('copyShort');
+  if(!b) return;
+  var SHORT='https://taipingge.github.io/';
+  function done(){ b.textContent='已复制'; setTimeout(function(){ b.textContent='复制'; },1600); }
+  function fallback(){
+    try{
+      var t=document.createElement('textarea'); t.value=SHORT;
+      t.style.position='fixed'; t.style.opacity='0';
+      document.body.appendChild(t); t.select();
+      document.execCommand('copy'); document.body.removeChild(t); done();
+    }catch(e){ b.textContent='手动复制上面那行'; }
+  }
+  b.addEventListener('click', function(){
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(SHORT).then(done).catch(fallback);
+    } else fallback();
+  });
+})();
+</script>
 </div>
 
 <script>
-/* 从 App（安卓 WebView 套壳）打开时不再停在落地页，直接进行情台本页 */
-(function(){
-  try{
-    var ua = navigator.userAgent || '';
-    if(!/;\s*wv\)/.test(ua) && !/CRYPTOAIApp/.test(ua)) return;
-    var t = /github\.io$/i.test(location.hostname) ? './app.html' : './app';
-    location.replace(t + (location.hash || ''));
-  }catch(e){}
-})();
+/* 从 App 或微信里打开也先停在欢迎页，用户自己点「进入行情台」 */
 </script>
 <script>
 /* 欢迎语：每次进来换一句 */
