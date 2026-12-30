@@ -11298,7 +11298,8 @@
     }
     var rowsOK = mvSafe(h.rows);
     if(!rowsOK.length) return '<div class="card"><div class="empty">今日热播榜暂时没数据，点右上角刷新</div></div>';
-    var srcTxt = (h.srcs && h.srcs.length) ? (h.srcs.join(' / ') + ' 合榜') : '当日播放量';
+    var srcOK = (h.srcs || []).filter(function(x){ return !MV_ADULT_SRC_NAME.test(String(x)); });
+    var srcTxt = srcOK.length ? (srcOK.join(' / ') + ' 合榜') : '当日播放量';
     var out = '<div class="tbl-hd"><span>🔥 热播榜 · ' + rowsOK.length + ' 部</span><span>' + trEsc(srcTxt) + '</span></div>' +
       '<div class="card" style="padding:0 12px">';
     rowsOK.forEach(function(r, i){
@@ -15801,7 +15802,7 @@
       };
     });
   }
-  var BUILD = '2026-12-30.147';
+  var BUILD = '2026-12-30.148';
   var EV_TTL = 300000;
   var EV_AKEY = 'coinprices.evann.v4';
   var EV_MKEY = 'coinprices.evmacro.v4';
