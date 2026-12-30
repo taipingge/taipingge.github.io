@@ -10360,6 +10360,8 @@
     });
   }
   function mvOpen(r){
+    /* 榜单行有的字段叫 title、有的叫 name，统一兜一下，免得播放器标题写成 undefined */
+    r.name = r.name || r.title || r.vod_name || r.n || '未命名';
     var groups = mvParsePlay(r.play);
     var eps = mvPickGroup(groups);
     var st = state.mvAgg || (state.mvAgg = {});
@@ -10516,6 +10518,13 @@
     var W = window.innerWidth || document.documentElement.clientWidth || 390;
     var H = window.innerHeight || document.documentElement.clientHeight || 844;
     var rot = ov.classList.contains('mvp-rot90');
+    /* 用户自己把手机横过来了：系统已经给到横屏视口，伪旋转就该撤掉，不然会转两次 */
+    if(rot && W > H){
+      ov.classList.remove('mvp-rot90');
+      ov.classList.add('mvp-wide');
+      ['transform'].forEach(function(k){ ov.style.removeProperty(k); });
+      rot = false;
+    }
     var LW = rot ? H : W;   /* 伪横屏时层是"宽=屏高、高=屏宽"，再整体转 90° */
     var LH = rot ? W : H;
     ov.style.setProperty('left', '0px', 'important');
@@ -10535,6 +10544,8 @@
     var fs = ov.classList.contains('mvp-fs');
     var wide = (LW > LH) && Math.min(LW, LH) < 620;
     if(wide) ov.classList.add('mvp-wide'); else ov.classList.remove('mvp-wide');
+    var fbEl = ov.querySelector('#mvpFloatBack');
+    if(fbEl) fbEl.style.display = (wide || rot || ov.classList.contains('mvp-fs')) ? 'flex' : 'none';
     var used = 0;
     if(!fs && !wide){
       if(head && head.offsetHeight) used += head.offsetHeight;
@@ -10584,6 +10595,7 @@
     MVP_LAND = on ? 1 : 0;
     if(!on){
       ov.classList.remove('mvp-rot90');
+      if(!(window.innerWidth > window.innerHeight)) ov.classList.remove('mvp-wide');
       ['width','height','left','top','right','bottom','transform','transform-origin'].forEach(function(k){
         ov.style.removeProperty(k);
       });
@@ -10607,6 +10619,7 @@
           ov.style.removeProperty(k);
         });
         ov.classList.add('mvp-rot90');
+        ov.classList.add('mvp-wide');
         ov.style.setProperty('width','100vh','important');
         ov.style.setProperty('height','100vw','important');
         ov.style.setProperty('left','0','important');
@@ -10707,6 +10720,23 @@
     }
     var v = document.getElementById('mvVid');
     if(!v) return;
+
+    /* 顶栏在宽屏/全屏/伪横屏里是藏起来的，单独放一个浮层返回，左上角一点就退出 */
+    if(!ov.querySelector('#mvpFloatBack')){
+      var fb = document.createElement('button');
+      fb.id = 'mvpFloatBack';
+      fb.setAttribute('aria-label', '退出播放');
+      fb.textContent = '\u2039';
+      fb.style.cssText = 'position:absolute;left:10px;top:10px;z-index:60;width:38px;height:38px;' +
+        'border-radius:50%;border:0;background:rgba(0,0,0,.42);color:#fff;font-size:22px;line-height:1;' +
+        'display:none;align-items:center;justify-content:center;padding:0;backdrop-filter:blur(4px)';
+      fb.addEventListener('click', function(e){
+        e.stopPropagation();
+        var x = document.getElementById('mvX');
+        if(x) x.click();
+      });
+      ov.appendChild(fb);
+    }
 
     var bar = document.createElement('div');
     bar.className = 'mvp-bar';
@@ -13580,10 +13610,10 @@
   /* 每改一版就往上加一条：v 跟 BUILD 同步，points 写这次动了什么、修了什么 bug。
      kind：新增 / 修复 / 优化 / 口径。早期版本按功能上线时间整理，细节可能不全。 */
   var LOG = [
-    {v:'2026-12-30.153', d:'12-30 15:20', kind:'新增', t:'侧栏「影视 · 音乐」改名「影音娱乐」并新增「游戏」菜单；榜单点进去直接播第一集；安卓「横屏」真的会转了', p:[
+    {v:'2026-12-30.154', d:'12-30 15:40', kind:'新增', t:'侧栏「影视 · 音乐」改名「影音娱乐」并新增「游戏」菜单；榜单点进去直接播第一集；安卓「横屏」真的会转了', p:[
         '侧栏那一组改叫「影音娱乐」，下面三个入口：影视 / 音乐 / 游戏。游戏页收了三块——Poki 1500 多款在线小游戏（热门、双人同屏、多人对战、赛车、射击、体育、益智、换装、画画、做饭各一个直达按钮）、Floppy 1200 多款 DOS 老游戏、《TVAPP》电视盒子应用仓库',
         '影视的「最新上线 / 热播 / 热搜」三个榜单，现在点一行就直接开播：电影直接放，剧集从第一集开始放，选集面板留在下面方便换集，不用再点一次',
-        '安卓手机上点播放器的「横屏」之前没反应：一是有系统方向锁会「假装成功」（promise 返回成功但屏幕没转），二是整层伪旋转的宽高被内联样式写死覆盖了。现在锁完 350ms 会实测一次屏幕方向，没转就自己把整层转 90°；竖回来时把内联宽高清干净再还原，控件位置也跟着对了',
+        '横屏/全屏时顶栏是藏起来的，左上角补了一个圆形「‹」浮层返回，一点就退出播放。安卓手机上点播放器的「横屏」之前没反应：一是有系统方向锁会「假装成功」（promise 返回成功但屏幕没转），二是整层伪旋转的宽高被内联样式写死覆盖了。现在锁完 350ms 会实测一次屏幕方向，没转就自己把整层转 90°；竖回来时把内联宽高清干净再还原，控件位置也跟着对了',
       ]},
     {v:'2026-12-30.146', d:'12-30 12:26', kind:'修复', t:'热播榜漏了几条成人片，补齐过滤；标题改成「热播榜·当日播放量」不再和热搜榜撞名', p:[
         '热播榜走的是云端合榜（金鹰 / 玉兔 / 天涯三家合起来），过滤只加在了聚合搜索那条链路上，云端这份没过滤，所以你看到「偷拍…」「约炮…」这种混在榜里',
@@ -16090,7 +16120,7 @@
       };
     });
   }
-  var BUILD = '2026-12-30.153';
+  var BUILD = '2026-12-30.154';
   var EV_TTL = 300000;
   var EV_AKEY = 'coinprices.evann.v4';
   var EV_MKEY = 'coinprices.evmacro.v4';
