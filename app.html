@@ -467,6 +467,28 @@
   /* 外观设置页 */
   .look-sec{margin-bottom:16px}
   .ggrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;align-items:start}
+  /* 支持本站 · 赞赏码 + GitHub */
+  .sup-mask{position:fixed;inset:0;background:rgba(0,0,0,.58);z-index:130;display:none}
+  .sup-mask.on{display:block}
+  .sup-card{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,430px);max-height:86vh;overflow:auto;
+    background:var(--card);border:1px solid var(--line);border-radius:16px;z-index:131;display:none;
+    box-shadow:0 24px 60px rgba(0,0,0,.45);-webkit-overflow-scrolling:touch}
+  .sup-card.on{display:block}
+  .sup-hd{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;border-bottom:1px solid var(--line);
+    position:sticky;top:0;background:var(--card);z-index:2}
+  .sup-hd b{font-size:14px;letter-spacing:.5px}
+  .sup-x{border:0;background:transparent;color:var(--txt2);font-size:16px;line-height:1;cursor:pointer;padding:4px 6px}
+  .sup-bd{padding:14px 16px 18px}
+  .sup-p{font-size:12.5px;line-height:1.78;color:var(--txt2);margin:0 0 12px}
+  .sup-qr{background:#fff;border-radius:12px;padding:10px;text-align:center;border:1px solid var(--line)}
+  .sup-qr img{width:100%;max-width:300px;display:block;margin:0 auto;border-radius:6px}
+  .sup-tip{font-size:10.5px;color:#6b7280;margin-top:7px;line-height:1.7}
+  .sup-sep{height:1px;background:var(--line);margin:15px 0 12px}
+  .sup-ght{font-size:13px;font-weight:700;margin-bottom:6px}
+  .sup-btn{display:inline-block;margin-top:2px;padding:9px 14px;border-radius:10px;border:1px solid var(--line);
+    background:transparent;color:var(--txt);font-size:12.5px;text-decoration:none;cursor:pointer}
+  .sup-btn:hover{border-color:var(--txt2)}
+  .sup-ft{text-align:center;font-size:10.5px;color:var(--dim2);margin-top:14px}
   .look-hd{font-size:11.5px;color:var(--dim);letter-spacing:.6px;margin:0 4px 8px;font-weight:600}
   /* 站外入口卡片：左边名称+点评，右边两个按钮 */
   .fs-row{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--hair)}
@@ -1399,6 +1421,7 @@
       <div class="side-item" data-tab="look" id="acctNav"><span class="ic">👤</span>账号 / 登录</div>
       <div class="side-item" data-tab="look"><span class="ic">🎨</span>外观设置</div>
     </div>
+    <div class="side-item" id="supOpen"><span class="ic">☕</span>支持本站 · GitHub</div>
     <div class="side-theme" id="sideTheme">
       <button data-tv="light" aria-label="白天">☀</button>
       <button data-tv="auto" aria-label="跟随系统">◐</button>
@@ -13110,6 +13133,13 @@
   /* 每改一版就往上加一条：v 跟 BUILD 同步，points 写这次动了什么、修了什么 bug。
      kind：新增 / 修复 / 优化 / 口径。早期版本按功能上线时间整理，细节可能不全。 */
   var LOG = [
+    {v:'2026-12-30.142', d:'12-30 11:32', kind:'新增', t:'侧栏加了「支持本站」：微信赞赏码 + GitHub 仓库，一点就开', p:[
+        '侧栏最下面多了「☕ 支持本站 · GitHub」，点开是个小弹层，不是新页面，不占导航位置',
+        '赞赏码用你发的那张：裁掉了底部金黄横幅和多余白边，压到 600 宽（约 53KB），四周白底留着 —— 二维码千万不能反色，反了微信认不出来',
+        '手机、电脑都放：手机直接扫，电脑拿微信扫屏幕，弹层里写了这句；码上不预设金额，自己填',
+        '同一层里放了 GitHub 仓库入口（taipingge/taipingge.github.io），一句话说清楚整站就一个 HTML 文件、想 fork 自己改从这进',
+        '码走 icons/donate.png 静态图，不进 HTML，页面不变大；发布脚本会把 icons 一起推到 GitHub',
+      ]},
     {v:'2026-12-30.141', d:'12-30 11:20', kind:'新增', t:'游戏区加了 Poki，看片客户端加了 TVAPP 电视应用仓库；安卓 App 打开直接进行情台', p:[
         '影视页「经典游戏」改成并排两张卡：左边 Floppy 老游戏合集，右边 Poki —— 1500 多款在线小游戏，开车 Drift Boss、摆荡 Stickman Hook、乱斗 Smash Karts 都在，双人同键盘和联机对战各给一个直达按钮',
         '「看片客户端」并排加了 TVAPP 仓库：TVBox、影视仓、FongMi、OK影视、电视直播、K歌、B站第三方、儿童教育、工具、游戏一堆电视 APK，都标了版本和能不能用，仓库底部还配好 TVBox 接口源和直播源',
@@ -15597,7 +15627,7 @@
       };
     });
   }
-  var BUILD = '2026-12-30.141';
+  var BUILD = '2026-12-30.142';
   var EV_TTL = 300000;
   var EV_AKEY = 'coinprices.evann.v4';
   var EV_MKEY = 'coinprices.evmacro.v4';
@@ -23146,6 +23176,39 @@ function renderSEC(){
   var apk = document.getElementById('welApk');
   if(apk) apk.addEventListener('click', function(e){ e.stopPropagation(); setTimeout(close, 120); });
   ov.addEventListener('click', function(e){ if(e.target === ov) close(); });
+})();
+</script>
+<div class="sup-mask" id="supMask"></div>
+<div class="sup-card" id="supCard" role="dialog" aria-label="支持本站">
+  <div class="sup-hd"><b>支持本站</b><button class="sup-x" id="supClose" aria-label="关闭">✕</button></div>
+  <div class="sup-bd">
+    <p class="sup-p">这站是我一个人攒出来的：行情、提醒、影视、音乐，一天天改。用着顺手就当请我喝杯咖啡；不点也完全没关系，功能一个都不会少。</p>
+    <div class="sup-qr">
+      <img src="icons/donate.png" alt="微信赞赏码" loading="lazy">
+      <div class="sup-tip">手机微信直接扫 · 电脑就用微信扫屏幕<br>金额你自己填，码上不预设</div>
+    </div>
+    <div class="sup-sep"></div>
+    <div class="sup-ght">源码 · GitHub</div>
+    <p class="sup-p">整站就是一个 HTML 文件，源码和每次发布的备份都在这儿。想看看它怎么写的、想 fork 一份自己改，都从这进。</p>
+    <a class="sup-btn" href="https://github.com/taipingge/taipingge.github.io" target="_blank" rel="noopener">打开仓库 ↗</a>
+    <div class="sup-ft">谢谢每一个愿意点开这页的人。</div>
+  </div>
+</div>
+<script>
+(function(){
+  var mask=document.getElementById('supMask'), card=document.getElementById('supCard');
+  var openBtn=document.getElementById('supOpen'), closeBtn=document.getElementById('supClose');
+  if(!mask||!card||!openBtn) return;
+  function open(){
+    var sd=document.querySelector('.side'); if(sd) sd.classList.remove('on');
+    var mk=document.querySelector('.mask'); if(mk) mk.classList.remove('on');
+    mask.classList.add('on'); card.classList.add('on');
+  }
+  function close(){ mask.classList.remove('on'); card.classList.remove('on'); }
+  openBtn.addEventListener('click', open);
+  if(closeBtn) closeBtn.addEventListener('click', close);
+  mask.addEventListener('click', close);
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape') close(); });
 })();
 </script>
 </body>
