@@ -5000,7 +5000,12 @@
           xh = w.querySelector('.xh');
       if(!v || !h || !pt || !tt || !xh) return;
       var box = w.parentNode;
-      var legend = box && box.querySelector ? box.querySelector('.s-chart-legend') : null;
+      /* 图例可能在 .cwrap 外面两三层（币种弹层、A股详情、全球股票各有各的包法），往上找三层 */
+      var legend = null, anc = w.parentNode;
+      for(var lk = 0; lk < 3 && anc; lk++){
+        if(anc.querySelector){ var lf = anc.querySelector('.s-chart-legend'); if(lf){ legend = lf; break; } }
+        anc = anc.parentNode;
+      }
       var legend0 = legend ? legend.innerHTML : '';
       var hideT = null;
       function draw(clientX){
@@ -15640,7 +15645,7 @@
       };
     });
   }
-  var BUILD = '2026-12-30.143';
+  var BUILD = '2026-12-30.144';
   var EV_TTL = 300000;
   var EV_AKEY = 'coinprices.evann.v4';
   var EV_MKEY = 'coinprices.evmacro.v4';
