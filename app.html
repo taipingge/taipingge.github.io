@@ -10077,7 +10077,7 @@
     { n: '看剧AI · kanju.ai', u: 'https://kanju.ai', d: 'kanju.ai', note: 'AI 聚合搜片，电影/剧/动漫/综艺都能搜，界面最干净', rec: 1 },
     { n: '在线之家', u: 'https://www.zxzjhd.com', d: 'zxzjhd.com', note: '美剧韩剧这条线口碑最稳，画质好' },
     { n: '爱看机器人', u: 'https://www.ikanbot.com', d: 'ikanbot.com', note: '综合片库、新片上线快；用来替代 2026-12-31 已全部连不上的努努影院' },
-    { n: '樱花动漫', u: 'https://www.yhdmz.org', d: 'yhdmz.org', note: '番剧最全，追番用这个' },
+    { n: '樱花动漫', u: 'https://yhdmz.org', d: 'yhdmz.org', note: '番剧最全，追番用这个（2026-12-31 去掉 www，www 前缀已连不上）' },
     { n: '低调影视', u: 'https://ddys.app', d: 'ddys.app', note: '界面干净、小众片多，无弹窗' },
     { n: 'LibreTV', u: 'https://libretv.is-an.org', d: 'libretv.is-an.org', note: '开源影视站，跑在 Cloudflare Pages 上，无广告、能搜能直接播，2026-12-31 实测可开' }
   ];
@@ -15418,7 +15418,12 @@
       cond: 'Epic 账号',
       from: soon ? a.from : '',
       until: a.until || '',
-      url: a.url || 'https://store.epicgames.com/zh-CN/free-games',
+      url: (function(u){
+        u = String(u || '');
+        /* Epic 未揭晓的神秘游戏 slug 会抓成 /p/[]，这种空链接兜底到免费游戏总页 */
+        if(!/^https?:\/\//.test(u) || /\/p\/(\[\])?$/i.test(u)) return 'https://store.epicgames.com/zh-CN/free-games';
+        return u;
+      })(a.url),
       verify: 'official', card: false, real: true, renew: false,
       region: '国区可领', newbie: true,
       added: new Date().toISOString().slice(0, 10),
@@ -16195,7 +16200,7 @@
       };
     });
   }
-  var BUILD = '2026-12-31.164';
+  var BUILD = '2026-12-31.165';
   var EV_TTL = 300000;
   var EV_AKEY = 'coinprices.evann.v4';
   var EV_MKEY = 'coinprices.evmacro.v4';
