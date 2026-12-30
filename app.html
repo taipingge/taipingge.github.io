@@ -357,11 +357,12 @@
 
   .sorts{display:flex;gap:6px;padding:0 2px 10px;align-items:center}
   .sort-btn{
-    border:1px solid var(--hair);background:transparent;color:var(--txt2);font-size:12px;font-weight:600;
+    border:1px solid var(--hair);background:var(--chip);color:var(--txt2);font-size:12px;font-weight:600;
     padding:6px 12px;border-radius:var(--r);font-family:inherit;line-height:1.3;letter-spacing:.2px;min-height:32px;
-    transition:background .18s,color .18s,border-color .18s;
+    transition:background .18s,color .18s,border-color .18s,box-shadow .18s;
   }
-  .sort-btn.on{background:var(--on-bg);color:var(--on-txt);font-weight:600;border-color:var(--on-bg)}
+  .sort-btn.on{background:var(--on-bg);color:var(--on-txt);font-weight:800;border-color:var(--on-bg);box-shadow:0 2px 8px rgba(0,0,0,.18)}
+  .sort-btn:disabled{opacity:.38;cursor:not-allowed}
   .edit-btn{margin-left:auto;background:transparent;color:var(--accent);font-weight:700;
     padding:6px 2px;font-size:12.5px;border:none;font-family:inherit;letter-spacing:.2px}
   .edit-btn.on{background:transparent;color:var(--accent);font-weight:700}
@@ -6324,7 +6325,15 @@
     setStatus('ok', c + ' 提醒已设 ' + fmtUsd(v) + (cur ? '（现价 ' + fmtUsd(cur) + '）' : ''));
   }
   /* ===== 微信推送 · WxPusher 极简推送（SPT） + 连阳连阴巡检 ===== */
-  var PUSH_KEY = 'cai.push.spt', KL_ON = 'cai.kl.on', KL_LOG = 'cai.kl.log', KL_LV = 'cai.kl.lv', KL_SYMS = 'cai.kl.syms';
+  var PUSH_KEY = 'cai.push.spt', KL_ON = 'cai.kl.on', KL_LOG = 'cai.kl.log', KL_LV = 'cai.kl.lv', KL_SYMS = 'cai.kl.syms';  /* 令牌只存本地+账号云端，页面上只露掩码 */
+  function tkMask(v){ v=String(v||''); return v.length>10 ? (v.slice(0,4)+'••••••'+v.slice(-4)) : '••••'; }
+  /* 云端接口返回的原始 JSON 翻成人话 */
+  function pushNice(t){
+    t=String(t==null?'':t); var m=t.match(/"code"\s*:\s*(-?\d+)/);
+    if(m) return m[1]==='200' ? '推送成功，微信里应该收到了' : ('云端返回 code='+m[1]+'，多半是令牌失效或额度用完');
+    if(/^\s*\d+\s*$/.test(t)) return '这次推了 '+t.trim()+' 条';
+    return t.length>120 ? t.slice(0,120)+'…' : t;
+  }
   var PUSH_DEFAULT = '';
   var PUSH_UID = '';
   var PUSH_LOG = 'cai.push.log';
@@ -6662,7 +6671,7 @@
       return '<div class="frow" style="padding:6px 0;align-items:center">' +
         '<div class="fleft"><div class="fname" style="font-size:13px;margin:0">' + name + '</div>' +
           '<div class="fsub" style="margin-top:2px;line-height:1.45">' + sub + '</div></div>' +
-        '<div class="fright"><button class="linkbtn" data-cfg="' + key + '" style="border:1px solid var(--hair);border-radius:999px;padding:3px 12px;font-size:12px;color:' + (v ? '#16a34a' : 'var(--mut)') + ';background:' + (v ? 'rgba(22,163,74,.09)' : 'transparent') + ';min-width:46px">' + (v ? '开' : '关') + '</button></div>' +
+        '<div class="fright"><button class="linkbtn" data-cfg="' + key + '" style="border:1px solid ' + (v ? '#16a34a' : 'var(--hair)') + ';border-radius:999px;padding:4px 14px;font-size:12px;font-weight:800;letter-spacing:.5px;color:' + (v ? '#fff' : 'var(--dim)') + ';background:' + (v ? '#16a34a' : 'var(--chip)') + ';min-width:52px">' + (v ? '开' : '关') + '</button></div>' +
       '</div>';
     }
     function tm(id, v){
@@ -6679,7 +6688,7 @@
     var statusHtml = live
       ? '<span class="pill" style="color:#16a34a">' + (chTag[ch] || '通道') + ' 已接通</span> 消息进你微信的「' +
         (ch === 'sc' ? '方糖' : (ch === 'pp' ? 'pushplus' : (ch === 'wxa' ? 'WxPusher App' : '息知'))) + '」会话。'
-      : '<span class="pill">还差一步</span> 粘一个令牌就能进微信聊天，不要钱、不用实名。';
+      : '<span class="pill" style="color:#16a34a">云端在发</span> 早报、晚报、价格提醒都是云端直接推到你微信的，这台手机不填令牌也照样收得到；这里填只是为了方便在这台机器上手动「发条测试」。';
     var tipHtml = PUSHNOTE
       ? '<b style="color:#16a34a">' + pEsc(PUSHNOTE) + '</b>'
       : (live ? '通道好了以后，下面这些开关决定什么时候推、推什么。'
@@ -6688,10 +6697,22 @@
       '<div class="fname" style="margin-bottom:6px">推送中心 <span class="pill" style="color:#16a34a">免费</span></div>' +
       '<div class="smsub" style="margin-bottom:9px">' + statusHtml + '</div>' +
       '<div class="mini">' +
-        '<input id="pushTk" value="' + pEsc(tk || ppGet()) + '" placeholder="粘令牌：息知 32 位 / SCT… / SPT_…" autocomplete="off">' +
+        '<input id="pushTk" type="password" value="" placeholder="' + (tk ? ('已存 ' + tkMask(tk) + '（换就粘新的）') : '粘令牌：息知 32 位 / SCT… / SPT_…') + '" autocomplete="off" spellcheck="false">' +
+        (tk ? '<button id="pushEye" type="button">显示</button>' : '') +
         '<button id="pushSave">保存</button>' +
         '<button id="pushTest">发条测试</button>' +
       '</div>' +
+      '<div class="smsub" style="margin-top:7px;color:var(--dim);line-height:1.7">发消息用的是云端自己那份令牌，跟你在这里填什么无关——这里填不填都不影响你收早报和提醒。</div>' +
+      '<details style="margin-top:9px">' +
+        '<summary style="cursor:pointer;color:var(--accent);font-weight:800;font-size:12.5px">微信推送怎么开通（40 秒看完）</summary>' +
+        '<div class="smsub" style="margin-top:7px;line-height:1.95">' +
+          '① 打开 <a href="https://xz.qqoq.net" target="_blank" rel="noopener" style="color:var(--accent)">xz.qqoq.net</a>，微信扫码登录（不要钱、不用实名）<br>' +
+          '② 登录后在页面上找「单点推送」那行 32 位令牌，复制<br>' +
+          '③ 回微信搜并关注公众号「息知」——不关注收不到消息<br>' +
+          '④ 把令牌粘进上面输入框 → 保存 → 点「发条测试」，微信响了就是通了' +
+        '</div>' +
+        '<div class="smsub" style="margin-top:6px;color:var(--dim);line-height:1.8">令牌只存在你这台手机的浏览器里，跟着你自己的账号云同步；换手机登录同一个账号会自动带回来，别人登他自己的账号看到的是空白。页面源码里也不会有。</div>' +
+      '</details>' +
       '<div class="smsub" id="pushMsg" style="margin-top:7px">' + tipHtml + '</div>' +
 
       '<div class="smsub" style="margin:12px 0 0;padding-top:9px;border-top:1px solid var(--hair)"><b style="color:var(--txt)">推什么</b></div>' +
@@ -7853,10 +7874,16 @@
         });
       });
     });
+    var pe = document.getElementById('pushEye');
+    if(pe) pe.addEventListener('click', function(){
+      var el = document.getElementById('pushTk'); if(!el) return;
+      if(el.type === 'password'){ el.value = tkGet() || ''; el.type = 'text'; pe.textContent = '隐藏'; }
+      else { el.type = 'password'; el.value = ''; pe.textContent = '显示'; }
+    });
     var pb = document.getElementById('pushSave');
     if(pb) pb.addEventListener('click', function(){
       var el = document.getElementById('pushTk');
-      var v = tkNorm(el && el.value || '');
+      var v = tkNorm(el && el.value || '') || tkNorm(tkGet() || '');
       if(!v){ pushTip('先把令牌粘进去'); return; }
       tkSet(v); chSet(pushChDetect(v));
       PUSHNOTE = '';
@@ -7866,7 +7893,7 @@
     var ptest = document.getElementById('pushTest');
     if(ptest) ptest.addEventListener('click', function(){
       var el = document.getElementById('pushTk');
-      var v = tkNorm(el && el.value || '');
+      var v = tkNorm(el && el.value || '') || tkNorm(tkGet() || '');
       if(!v){ pushTip('先把令牌粘进去'); return; }
       tkSet(v); chSet(pushChDetect(v));
       ptest.disabled = true;
@@ -7959,7 +7986,7 @@
       PUSHNOTE = '正在让云端推…'; renderMon();
       fetch(CLOUD_URL + '/?woolpush=all', { cache: 'no-store' })
         .then(function(r){ return r.text(); })
-        .then(function(t){ PUSHNOTE = '云端：' + t; renderMon(); })
+        .then(function(t){ PUSHNOTE = '云端：' + pushNice(t); renderMon(); })
         .catch(function(e){ pushTip('连不上云端：' + e.message); });
     });
     var kt = document.getElementById('klToggle');
@@ -13037,6 +13064,15 @@
   /* 每改一版就往上加一条：v 跟 BUILD 同步，points 写这次动了什么、修了什么 bug。
      kind：新增 / 修复 / 优化 / 口径。早期版本按功能上线时间整理，细节可能不全。 */
   var LOG = [
+    {v:'2026-12-30.137', d:'12-30 12:40', kind:'优化', t:'推送中心不再把令牌亮在屏幕上，按钮终于看得出哪个是选中的', p:[
+        '令牌输入框默认只显示前后 4 位掩码（已存 XZcc••••ccb），要改就粘新的，想核对点「显示」自己看',
+        '令牌只存本机 + 你自己的账号云端：同一账号换手机自动带回，家人登自己的账号看到的是空白',
+        '新增「微信推送怎么开通（40 秒看完）」折叠教程：拿令牌、关注息知公众号、粘上测试，四步',
+        '按钮默认改成灰底描边，选中变实心深色＋加粗＋投影，明暗两套主题都拉得开色差',
+        '「开/关」开关改成绿实心白字 / 灰底灰字，扫一眼就知道开没开',
+        '云端返回的原始 JSON 翻成人话：不再是 {"code":200,"msg":"推送成功"}，直接写「推送成功，微信里应该收到了」',
+        '顺手把日报真正能发了：云端每天 08:00 早报、20:30 晚报的定时任务以前调用了一个没写出来的函数，一直静默失败，现已补齐（今天这次已经手动补发）'
+      ]},
     {v:'2026-12-30.136', d:'12-30 10:28', kind:'修复', t:'短地址那版也能用全部功能了', p:[
         'GitHub 版原来有 25 个接口打在自己域名上（静态托管没有后端），榜单、电子书会报错',
         '现在统一指向 Cloudflare 的接口，影视热搜榜、音乐热榜、电子书在短地址里同样能出数据',
@@ -15493,7 +15529,7 @@
       };
     });
   }
-  var BUILD = '2026-12-30.136';
+  var BUILD = '2026-12-30.137';
   var EV_TTL = 300000;
   var EV_AKEY = 'coinprices.evann.v4';
   var EV_MKEY = 'coinprices.evmacro.v4';
