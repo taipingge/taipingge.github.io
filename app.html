@@ -10602,7 +10602,11 @@
       ov.style.setProperty('transform', 'none', 'important');
       var stg0 = ov.querySelector('.mvp-stage');
       if(stg0){
-        ['width','height','flex','min-height'].forEach(function(k){ stg0.style.removeProperty(k); });
+        ['position','left','top','width','height','flex','min-height'].forEach(function(k){ stg0.style.removeProperty(k); });
+      }
+      var bar0 = ov.querySelector('.mvp-bar');
+      if(bar0){
+        ['position','left','right','bottom','z-index'].forEach(function(k){ bar0.style.removeProperty(k); });
       }
       try{ if(screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); }catch(e){}
       mvpLayout();
@@ -10630,11 +10634,21 @@
         ov.style.setProperty('transform-origin','top left','important');
         var stg = ov.querySelector('.mvp-stage');
         if(stg){
-          ['width','height','flex','min-height'].forEach(function(k){ stg.style.removeProperty(k); });
+          ['flex','min-height'].forEach(function(k){ stg.style.removeProperty(k); });
+          /* 画面铺满整层，控件条浮在上面：转过来就是满屏横屏，不是中间一条 */
+          stg.style.setProperty('position','absolute','important');
+          stg.style.setProperty('left','0','important');
+          stg.style.setProperty('top','0','important');
           stg.style.setProperty('width','100%','important');
-          stg.style.setProperty('height','auto','important');
-          stg.style.setProperty('flex','1 1 auto','important');
-          stg.style.setProperty('min-height','0','important');
+          stg.style.setProperty('height','100%','important');
+        }
+        var barR = ov.querySelector('.mvp-bar');
+        if(barR){
+          barR.style.setProperty('position','absolute','important');
+          barR.style.setProperty('left','0','important');
+          barR.style.setProperty('right','0','important');
+          barR.style.setProperty('bottom','0','important');
+          barR.style.setProperty('z-index','30','important');
         }
       };
       var tryLock = function(){
@@ -13612,7 +13626,7 @@
   /* 每改一版就往上加一条：v 跟 BUILD 同步，points 写这次动了什么、修了什么 bug。
      kind：新增 / 修复 / 优化 / 口径。早期版本按功能上线时间整理，细节可能不全。 */
   var LOG = [
-    {v:'2026-12-30.155', d:'12-30 15:55', kind:'新增', t:'侧栏「影视 · 音乐」改名「影音娱乐」并新增「游戏」菜单；榜单点进去直接播第一集；安卓「横屏」真的会转了', p:[
+    {v:'2026-12-30.156', d:'12-30 16:05', kind:'新增', t:'侧栏「影视 · 音乐」改名「影音娱乐」并新增「游戏」菜单；榜单点进去直接播第一集；安卓「横屏」真的会转了', p:[
         '侧栏那一组改叫「影音娱乐」，下面三个入口：影视 / 音乐 / 游戏。游戏页收了三块——Poki 1500 多款在线小游戏（热门、双人同屏、多人对战、赛车、射击、体育、益智、换装、画画、做饭各一个直达按钮）、Floppy 1200 多款 DOS 老游戏、《TVAPP》电视盒子应用仓库',
         '影视的「最新上线 / 热播 / 热搜」三个榜单，现在点一行就直接开播：电影直接放，剧集从第一集开始放，选集面板留在下面方便换集，不用再点一次',
         '横屏/全屏时顶栏是藏起来的，左上角补了一个圆形「‹」浮层返回，一点就退出播放。安卓手机上点播放器的「横屏」之前没反应：一是有系统方向锁会「假装成功」（promise 返回成功但屏幕没转），二是整层伪旋转的宽高被内联样式写死覆盖了。现在锁完 350ms 会实测一次屏幕方向，没转就自己把整层转 90°；竖回来时把内联宽高清干净再还原，控件位置也跟着对了',
@@ -16122,7 +16136,7 @@
       };
     });
   }
-  var BUILD = '2026-12-30.155';
+  var BUILD = '2026-12-30.156';
   var EV_TTL = 300000;
   var EV_AKEY = 'coinprices.evann.v4';
   var EV_MKEY = 'coinprices.evmacro.v4';
