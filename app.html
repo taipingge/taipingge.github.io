@@ -1200,6 +1200,9 @@
     .gs-row{grid-template-columns:minmax(220px,280px) minmax(160px,1fr) 120px 96px 20px}
     .gs-prow{grid-template-columns:28px minmax(220px,300px) 110px minmax(90px,1fr) 130px 28px}
     .flow-svg{min-height:200px}
+    .flow-svg .st{stroke-width:1.5}
+    .flow-svg .st.hit{stroke-width:2.8}
+    .flow-svg .dash{stroke-width:2}
   }
   @media (min-width: 1460px){
     .navbar,.gsearch,.content,.tabbar{max-width:none}
@@ -5259,8 +5262,8 @@
     }
     var VW = (function(){ try{ var v = document.getElementById('view'); return (v && v.clientWidth) || 0; }catch(e){ return 0; } })();
     var W = Math.max(560, VW ? VW + 32 : 900);
-    var H = Math.max(190, Math.min(320, Math.round(W * 0.12)));
-    var nodeX = W - 176, nodeY = Math.round(H / 2);
+    var H = Math.max(190, Math.min(380, Math.round(W * 0.145)));
+    var nodeX = W - Math.round(Math.max(176, Math.min(300, W * 0.10))), nodeY = Math.round(H / 2);
     var lane = (H - 26) / list.length;
     var sel = (state.flowSel && list.indexOf(state.flowSel) >= 0) ? state.flowSel : list[0];
     var dsel = state.rows[sel] || {};
@@ -5299,18 +5302,20 @@
     body += hits;
 
     var cardX = nodeX + 18, cardW = W - cardX - 4;
+    var cardH = Math.round(Math.min(96, Math.max(72, H * 0.30)));
+    var kz = cardH / 72;
     body += '<line x1="' + (nodeX + 4) + '" y1="14" x2="' + (nodeX + 4) + '" y2="' + (H - 14) +
       '" stroke="' + cv('--line') + '" stroke-dasharray="2 4"/>';
     body += '<g id="flowNode" data-flow-node="' + sel + '">' +
       '<rect x="' + cardX + '" y="' + (nodeY - 36) + '" width="' + cardW + '" height="72" rx="4" ' +
         'fill="' + cv('--card') + '" stroke="' + cv('--line') + '" stroke-width="1"/>' +
-      '<text x="' + (cardX + 10) + '" y="' + (nodeY - 19) + '" font-size="8.5" letter-spacing="1.2" ' +
+      '<text x="' + (cardX + 10) + '" y="' + (nodeY - 19 * kz) + '" font-size="8.5" letter-spacing="1.2" ' +
         'fill="' + cv('--dim2') + '">最近选中</text>' +
-      '<text x="' + (cardX + 10) + '" y="' + (nodeY + 1) + '" font-size="14" font-weight="800" ' +
+      '<text x="' + (cardX + 10) + '" y="' + (nodeY + 1 * kz) + '" font-size="14" font-weight="800" ' +
         'fill="' + cv('--txt') + '">' + sel + '</text>' +
-      '<text x="' + (cardX + 10) + '" y="' + (nodeY + 18) + '" font-size="11" ' +
+      '<text x="' + (cardX + 10) + '" y="' + (nodeY + 18 * kz) + '" font-size="11" ' +
         'fill="' + cv('--txt2') + '">' + (dsel.usd != null ? fmtUsd(dsel.usd) : '—') + '</text>' +
-      '<text x="' + (cardX + 10) + '" y="' + (nodeY + 31) + '" font-size="10" font-weight="700" ' +
+      '<text x="' + (cardX + 10) + '" y="' + (nodeY + 31 * kz) + '" font-size="10" font-weight="700" ' +
         'fill="' + selColor + '">' + (dsel.chg != null ? fmtPct(dsel.chg) : '') + '</text>' +
     '</g>';
 
@@ -13082,10 +13087,10 @@
   /* 每改一版就往上加一条：v 跟 BUILD 同步，points 写这次动了什么、修了什么 bug。
      kind：新增 / 修复 / 优化 / 口径。早期版本按功能上线时间整理，细节可能不全。 */
   var LOG = [
-    {v:'2026-12-30.139', d:'12-30 11:20', kind:'优化', t:'宽屏铺满一整页，K 线按屏幕真实宽度画；羊毛红点不再反复冒', p:[
+    {v:'2026-12-30.140', d:'12-30 11:25', kind:'优化', t:'宽屏铺满一整页，K 线按屏幕真实宽度画；羊毛红点不再反复冒', p:[
         '电脑宽屏不再卡在 1320 宽：内容跟着屏幕铺满，左右不再留一大片空白',
         'K 线改成按容器真实宽度绘制：2500 宽的屏上 461 根蜡烛不再被横向拉扁，大盘、指数、个股全一样',
-        '流线视图原来固定 520 单位等比缩放，宽屏只占中间一小块；现在按屏幕宽度画线，整条铺开',
+        '流线视图原来固定 520 单位等比缩放，宽屏只占中间一小块；现在按屏幕宽度画线、整条铺开，线加粗、右侧报价卡按屏幕放大',
         '指数卡在宽屏自动多列排；自选与市值榜的走势列吃掉多余宽度，名字和价格不再隔两米',
         '羊毛情报局的红点：已读状态不再跟着云同步被旧值覆盖，看过就消',
         '修掉发布脚本误伤：短地址版的 /api/v3（币安 K 线片段）和 /api/a-share（同花顺路径）又被替换成绝对地址了，现在只按名字放行 chart/ffee/bk/report/wxpush',
@@ -15563,7 +15568,7 @@
       };
     });
   }
-  var BUILD = '2026-12-30.139';
+  var BUILD = '2026-12-30.140';
   var EV_TTL = 300000;
   var EV_AKEY = 'coinprices.evann.v4';
   var EV_MKEY = 'coinprices.evmacro.v4';
