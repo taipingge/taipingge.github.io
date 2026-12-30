@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-build="2026-12-30.140" data-vat="2026-12-30 11:07">
+<html lang="zh-CN" data-build="2026-12-30.141" data-vat="2026-12-30 11:17">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -193,6 +193,17 @@ body{overflow-x:hidden}
   </footer>
 </div>
 
+<script>
+/* 从 App（安卓 WebView 套壳）打开时不再停在落地页，直接进行情台本页 */
+(function(){
+  try{
+    var ua = navigator.userAgent || '';
+    if(!/;\s*wv\)/.test(ua) && !/CRYPTOAIApp/.test(ua)) return;
+    var t = /github\.io$/i.test(location.hostname) ? './app.html' : './app';
+    location.replace(t + (location.hash || ''));
+  }catch(e){}
+})();
+</script>
 <script>
 /* 欢迎语：每次进来换一句 */
 (function(){

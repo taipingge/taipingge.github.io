@@ -466,6 +466,7 @@
 
   /* 外观设置页 */
   .look-sec{margin-bottom:16px}
+  .ggrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;align-items:start}
   .look-hd{font-size:11.5px;color:var(--dim);letter-spacing:.6px;margin:0 4px 8px;font-weight:600}
   /* 站外入口卡片：左边名称+点评，右边两个按钮 */
   .fs-row{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--hair)}
@@ -10893,6 +10894,7 @@
     var html = mvAggHtml();
     html += '<div id="mvAux">' + mvAuxHtml() + '</div>';
     html += '<div class="look-sec" style="margin-bottom:10px"><div class="look-hd">经典游戏 · 浏览器直接玩</div>' +
+      '<div class="ggrid">' +
       '<div class="card" style="padding:12px">' +
         '<div style="font-size:13.5px;font-weight:700">Floppy · 1200 多款老游戏合集</div>' +
         '<div class="smsub" style="margin-top:3px;line-height:1.6">《毁灭战士》《雷神之锤》《毁灭公爵3D》这类 DOS 老游戏都在里面，点开就在浏览器里跑，不用装、不用注册、不要钱。</div>' +
@@ -10901,9 +10903,20 @@
           '<button class="cm-btn" data-open="https://playfloppy.vercel.app/">看全部 1200 款</button>' +
         '</div>' +
       '</div>' +
-      '<div class="tip">游戏在对方站点里跑，本站只做入口；手机建议横屏</div></div>';
+      '<div class="card" style="padding:12px">' +
+        '<div style="font-size:13.5px;font-weight:700">Poki · 1500 多款在线小游戏</div>' +
+        '<div class="smsub" style="margin-top:3px;line-height:1.6">开车《Drift Boss》、摆荡《Stickman Hook》、四人乱斗《Smash Karts》；赛车、射击、体育、益智、做饭、换装分类齐全，双人同键盘和联机对战也都有。点开就玩，不装、不注册、不要钱。</div>' +
+        '<div class="mini" style="margin-top:9px">' +
+          '<button class="cm-btn" data-open="https://poki.com/zh">玩热门</button>' +
+          '<button class="cm-btn" data-open="https://poki.com/zh/%E5%8F%8C%E4%BA%BA">双人同屏</button>' +
+          '<button class="cm-btn" data-open="https://poki.com/zh/%E5%A4%9A%E4%BA%BA">多人对战</button>' +
+        '</div>' +
+      '</div>' +
+      '</div>' +
+      '<div class="tip">游戏都在对方站点里跑，本站只做入口；手机建议横屏。打不开多半是网络，换个网再试</div></div>';
 
     html += '<div class="look-sec" style="margin-bottom:10px"><div class="look-hd">看片客户端 · 开源多端</div>' +
+      '<div class="ggrid">' +
       '<div class="card" style="padding:12px">' +
         '<div style="font-size:13.5px;font-weight:700">猫窝 Meow TV</div>' +
         '<div class="smsub" style="margin-top:3px;line-height:1.65">一个客户端打通手机 / 电脑 / 电视 / NAS：内置 B 站、红果短剧，能导 TVBox / CatVod / Fongmi 源，' +
@@ -10912,6 +10925,16 @@
           '<button class="cm-btn" data-open="https://github.com/upchr/meow">去 GitHub</button>' +
           '<button class="cm-btn" data-open="https://github.com/upchr/meow/releases">下载安装包</button>' +
         '</div>' +
+      '</div>' +
+      '<div class="card" style="padding:12px">' +
+        '<div style="font-size:13.5px;font-weight:700">TVAPP · 安卓电视应用仓库</div>' +
+        '<div class="smsub" style="margin-top:3px;line-height:1.65">电视盒子、Android TV 用的 APK 和配置都攒在一个仓库里：TVBox、影视仓、FongMi、OK影视、电视直播、K歌、B 站第三方客户端、儿童教育、工具、游戏，' +
+        '每个都标了版本号、兼容情况和当前还能不能用。仓库底部顺手放好了 TVBox 接口源、直播源和多仓配置，换电视换盒子不用满世界翻。</div>' +
+        '<div class="mini" style="margin-top:9px">' +
+          '<button class="cm-btn" data-open="https://github.com/youhunwl/TVAPP">去仓库</button>' +
+          '<button class="cm-btn" data-open="https://github.com/youhunwl/TVAPP/blob/main/README.md">看接口源配置</button>' +
+        '</div>' +
+      '</div>' +
       '</div>' +
       '<div class="tip">Windows / Mac / 安卓直接装，电视装 TV 版、飞牛 NAS 也有包；iOS 要自签（AltStore / 爱思助手）。' +
       '提醒：它是个空壳客户端，片源得你自己导，导入什么源就决定能看什么；本站那栏公共版权老片照旧点开就能看</div></div>';
@@ -13087,6 +13110,12 @@
   /* 每改一版就往上加一条：v 跟 BUILD 同步，points 写这次动了什么、修了什么 bug。
      kind：新增 / 修复 / 优化 / 口径。早期版本按功能上线时间整理，细节可能不全。 */
   var LOG = [
+    {v:'2026-12-30.141', d:'12-30 11:20', kind:'新增', t:'游戏区加了 Poki，看片客户端加了 TVAPP 电视应用仓库；安卓 App 打开直接进行情台', p:[
+        '影视页「经典游戏」改成并排两张卡：左边 Floppy 老游戏合集，右边 Poki —— 1500 多款在线小游戏，开车 Drift Boss、摆荡 Stickman Hook、乱斗 Smash Karts 都在，双人同键盘和联机对战各给一个直达按钮',
+        '「看片客户端」并排加了 TVAPP 仓库：TVBox、影视仓、FongMi、OK影视、电视直播、K歌、B站第三方、儿童教育、工具、游戏一堆电视 APK，都标了版本和能不能用，仓库底部还配好 TVBox 接口源和直播源',
+        '安卓 App 重打了一版：打开直接进短网址的行情台（taipingge.github.io/app.html），不再停在落地页点一次',
+        '落地页也加了兜底：从 App 的 WebView 进来会自动跳到行情台，老版本 App 装上也能享受，不必非换新包',
+      ]},
     {v:'2026-12-30.140', d:'12-30 11:25', kind:'优化', t:'宽屏铺满一整页，K 线按屏幕真实宽度画；羊毛红点不再反复冒', p:[
         '电脑宽屏不再卡在 1320 宽：内容跟着屏幕铺满，左右不再留一大片空白',
         'K 线改成按容器真实宽度绘制：2500 宽的屏上 461 根蜡烛不再被横向拉扁，大盘、指数、个股全一样',
@@ -15568,7 +15597,7 @@
       };
     });
   }
-  var BUILD = '2026-12-30.140';
+  var BUILD = '2026-12-30.141';
   var EV_TTL = 300000;
   var EV_AKEY = 'coinprices.evann.v4';
   var EV_MKEY = 'coinprices.evmacro.v4';
