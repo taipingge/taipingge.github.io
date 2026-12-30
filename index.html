@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#0b1015">
-<meta name="author" content="taipingge9527">
+<meta name="author" content="taipingge">
 <meta name="description" content="行情台：实时币价、资金费率、持仓量、异动雷达，外加影视音乐与小工具。">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="CRYPTO.AI">
@@ -2230,7 +2230,7 @@
       '<div class="look-hd">账号 / 云同步</div>' +
       '<div class="tip" style="margin-top:0">不登录照样用，默认就是这台机器的配置（也就是主人的）。' +
         '只有两个人各要各的自选币和收藏时，才需要各登各的号。</div>' +
-      '<div class="cm-f"><label>用户名</label><input class="cm-in" id="acUser" placeholder="例如 taipingge9527"></div>' +
+      '<div class="cm-f"><label>用户名</label><input class="cm-in" id="acUser" placeholder="例如 taipingge"></div>' +
       '<div class="cm-f"><label>密码</label><input class="cm-in" id="acPass" type="password" placeholder="4 位以上，数字字母都行"></div>' +
       '<div class="cm-f"><label>邀请码（注册填，登录不用）</label><input class="cm-in" id="acCode" placeholder="默认 home"></div>' +
       '<div class="seg" style="margin-top:8px">' +
@@ -13037,6 +13037,12 @@
   /* 每改一版就往上加一条：v 跟 BUILD 同步，points 写这次动了什么、修了什么 bug。
      kind：新增 / 修复 / 优化 / 口径。早期版本按功能上线时间整理，细节可能不全。 */
   var LOG = [
+    {v:'2026-12-30.132', d:'12-30 09:43', kind:'变更', t:'主站换成更短的地址，账号名也一并精简', p:[
+        '主地址变成 taipingge.github.io，少几个字符',
+        '登录框的用户名示例、源码里的署名标记同步更新',
+        '保险箱里存的 GitHub 账号名改成新名字（密码不变）',
+        '页面功能、行情数据没有改动'
+      ]},
     {v:'2026-12-30.131', d:'12-30 09:23', kind:'优化', t:'署名改成暗号式：不明着写名字，藏在用户名示例和源码标记里', p:[
         '浏览器标题、分享卡片都回到干净的 CRYPTO.AI，不再带个人称呼',
         '侧栏那行小字改回 REALTIME DESK，看着就是个正常工具站',
@@ -15466,7 +15472,7 @@
       };
     });
   }
-  var BUILD = '2026-12-30.131';
+  var BUILD = '2026-12-30.132';
   var EV_TTL = 300000;
   var EV_AKEY = 'coinprices.evann.v4';
   var EV_MKEY = 'coinprices.evmacro.v4';
