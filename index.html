@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-build="2026-12-30.134" data-vat="2026-12-30 10:04">
+<html lang="zh-CN" data-build="2026-12-30.135" data-vat="2026-12-30 10:08">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -77,9 +77,10 @@
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* 版本对照：当前页面 vs 线上最新 */
-.verlink{margin:9px 0 16px;padding:10px 12px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(255,255,255,.02)}
+.verlink{display:none;margin:9px 0 16px;padding:10px 12px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(255,255,255,.02)}
+.verlink.show{display:block}
 .verlink .vrow{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:#8d97a5;line-height:1.9}
-.verlink .vrow b{color:#e7ecf2;font-weight:600;font-variant-numeric:tabular-nums}
+.verlink .vrow b{color:#e7ecf2;font-weight:600;font-variant-numeric:tabular-nums;text-align:right;min-width:0;overflow-wrap:anywhere}
 .verlink .vstate{margin-top:4px;font-size:11.5px;color:#8d97a5}
 .verlink .vstate.ok{color:#4fd1a5}
 .verlink .vstate.new{color:#f0b429}
@@ -109,6 +110,7 @@
   footer{color:#7b8794}
   footer a{color:#5d6f7d}
 }
+body{overflow-x:hidden}
 </style>
 </head>
 <body>
@@ -262,15 +264,17 @@
   var root=document.documentElement;
   var cur=(root.getAttribute('data-build')||'dev');
   var curAt=(root.getAttribute('data-vat')||'');
-  var nowEl=document.getElementById('verNow'), newEl=document.getElementById('verNew'), stEl=document.getElementById('verState');
+  var nowEl=document.getElementById('verNow'), newEl=document.getElementById('verNew'), stEl=document.getElementById('verState'), cmp=document.getElementById('verCmp');
   if(nowEl) nowEl.textContent=(cur==='dev'?'本地预览':('v'+cur))+(curAt&&curAt!=='—'?' · '+curAt:'');
   fetch('./version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){
     if(!j||!j.v){ if(stEl){stEl.textContent='拿不到线上版本号，稍后再试';} return; }
     if(newEl) newEl.textContent='v'+j.v+(j.at?' · '+j.at:'');
     if(!stEl) return;
-    if(cur==='dev'){ stEl.className='vstate'; stEl.textContent='本地预览，未做版本比对'; return; }
-    if(cur===j.v){ stEl.className='vstate ok'; stEl.textContent='已是最新版'; }
+    if(cur==='dev'){ cmp.classList.add('show'); stEl.className='vstate'; stEl.textContent='本地预览，未做版本比对'; return; }
+    if(cur===j.v){ cmp.classList.remove('show'); return; }   /* 版本一致就不打扰 */
     else{
+      cmp.classList.add('show');
+      Array.prototype.forEach.call(cmp.querySelectorAll('.vrow'),function(r){r.style.display='none'});
       stEl.className='vstate new';
       stEl.innerHTML='有新版本（你的是 v'+cur+'）<a id="verReload">点这里刷新到最新</a>';
       var r=document.getElementById('verReload');
