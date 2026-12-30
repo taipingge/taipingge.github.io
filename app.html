@@ -10684,6 +10684,11 @@
     fullBtn.addEventListener('click', mvpToggleFs);
     var rotBtn = bar.querySelector('#mvpRot');
     if(rotBtn) rotBtn.addEventListener('click', function(){
+      if(MVP_IOS){
+        if(MVP_FS) mvpExitFs(); else mvpEnterFs();
+        mvpHud('把手机横过来看，画面更大');
+        return;
+      }
       mvpSetLand(!MVP_LAND);
       mvpHud(MVP_LAND ? '横屏' : '竖屏');
       mvpFsPaint();
@@ -10819,6 +10824,10 @@
     }
     ov.style.display = 'flex';
     if(!ov.__ui){ mvpInit(ov); ov.__ui = 1; }
+    /* iOS 竖着进来先提一句：横过来画面大得多 */
+    if(MVP_IOS && window.innerHeight >= window.innerWidth){
+      setTimeout(function(){ mvpHud('手机横过来看更清楚'); }, 1600);
+    }
     /* 老 iOS / 微信 WebView 兜底：布局塌成窄条时强制铺满 */
     setTimeout(function(){
       var vv = document.getElementById('mvVid'), oo = document.getElementById('mvOv');
