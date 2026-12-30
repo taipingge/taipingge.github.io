@@ -16141,7 +16141,7 @@
       };
     });
   }
-  var BUILD = '2026-12-30.157';
+  var BUILD = '2026-12-31.158';
   var EV_TTL = 300000;
   var EV_AKEY = 'coinprices.evann.v4';
   var EV_MKEY = 'coinprices.evmacro.v4';
@@ -23804,13 +23804,13 @@ function renderSEC(){
 })();
 </script>
 <script>
-/* ===== TV / 电视盒子 遥控适配：方向键移动焦点、OK 确认、播放层用左右快进 ===== */
+/* ===== TV / 电视盒子 遥控适配 v3：焦点式导航，一级菜单可选中可收起，侧栏内不串栏，点内容自动收栏 ===== */
 (function(){
   var UA = navigator.userAgent || '';
   var isTV = /SmartTV|Smart-TV|HbbTV|NetCast|Web0S|webOS|BRAVIA|AFT[A-Z0-9]|Android ?TV|Google ?TV|AppleTV|Tizen|Roku|FireTV|TV Safari/i.test(UA);
   var bigPad = false;
   try{ bigPad = window.matchMedia('(min-width:1500px)').matches && window.matchMedia('(pointer:coarse)').matches; }catch(e){}
-  if(!isTV && !bigPad) return;
+  if(!isTV && !bigPad) return;          /* 电脑、手机、手机 App 一律不进这里 */
 
   document.documentElement.classList.add('tv');
   if(document.body) document.body.classList.add('tv');
@@ -23820,7 +23820,10 @@ function renderSEC(){
     'html.tv body{font-size:16px}',
     'html.tv :focus{outline:3px solid #22d3a6 !important;outline-offset:3px;border-radius:10px}',
     'html.tv .side{width:310px}',
-    'html.tv .side a,html.tv .side button{font-size:16px}',
+    'html.tv .side-hd{font-size:14px !important;padding:16px 12px 8px !important;letter-spacing:1px;border-radius:8px;color:#8b97a6}',
+    'html.tv .side-hd:focus{color:#e6edf3;background:rgba(34,211,166,.12)}',
+    'html.tv .side-item{padding-top:12px !important;padding-bottom:12px !important;border-radius:9px;font-size:16px !important}',
+    'html.tv .p-btn,html.tv .e-btn,html.tv .chip{min-height:38px;font-size:16px !important;padding-left:14px;padding-right:14px}',
     'html.tv .card,html.tv .row,html.tv .cell{font-size:15px}',
     'html.tv .mvp-btn{font-size:18px;padding:12px 22px;min-width:56px}',
     'html.tv #mvOv .mvp-bar{padding:14px 40px 18px}',
@@ -23828,15 +23831,20 @@ function renderSEC(){
     'html.tv #mvOv .mvp-seek{height:10px}',
     'html.tv #mvOv .mvp-row{gap:12px}',
     'html.tv #mvOv>div:first-child{font-size:15px;padding:12px 20px}',
-    'html.tv .sup-btn{font-size:18px;padding:12px 20px}'
+    'html.tv .sup-btn{font-size:18px;padding:12px 20px}',
+    'html.tv .wel-go{font-size:20px;padding:18px}'
   ].join('\n');
   document.head.appendChild(st);
 
-  /* 播放层遥控按键 */
+  function q(id){ return document.getElementById(id); }
+  function opened(el){ return !!el && el.classList && el.classList.contains('on'); }
+  function welOn(){ var w = q('welOv'); return !!w && !w.hasAttribute('hidden'); }
+
+  /* ---------- 播放层：遥控按键交给播放器 ---------- */
   document.addEventListener('keydown', function(e){
-    var ov = document.getElementById('mvOv');
-    if(!ov) return;
-    var v = document.getElementById('mvVid');
+    var ov = q('mvOv');
+    if(!ov || ov.style.display === 'none') return;
+    var v = q('mvVid');
     if(!v) return;
     var k = e.key || '';
     if(k === 'ArrowRight'){ e.preventDefault(); e.stopPropagation(); v.currentTime = Math.min(v.duration || 1e9, v.currentTime + 10); }
@@ -23846,65 +23854,210 @@ function renderSEC(){
     else if(k === 'Enter' || k === ' ' || k === 'MediaPlayPause'){ e.preventDefault(); e.stopPropagation(); if(v.paused){ try{ v.play(); }catch(err){} } else v.pause(); }
   }, true);
 
-  /* 页面遥控导航：方向键找最近的可见可点元素 */
-  function focusables(){
-    var sel = 'a[href],button,[tabindex],[data-tab],[data-mvhot],[data-mvrank],[data-mvrow],[data-mvep],[data-coin],[data-ia],[data-xh]';
-    var arr = [].slice.call(document.querySelectorAll(sel));
-    var out = [];
-    for(var i = 0; i < arr.length; i++){
-      var el = arr[i];
-      if(el.disabled || el.getAttribute('tabindex') === '-1') continue;
-      var r = el.getBoundingClientRect();
-      if(r.width < 8 || r.height < 8) continue;
-      if(r.bottom < 0 || r.top > (window.innerHeight + 40)) continue;
-      var cs = getComputedStyle(el);
-      if(cs.visibility === 'hidden' || cs.display === 'none' || cs.opacity === '0') continue;
-      out.push(el);
+  /* ---------- 可点目标清单 ---------- */
+  var NAVSEL = 'a[href],button,input,select,textarea,[onclick],[role=button],[tabindex],'
+    + '[data-tab],[data-grp],[data-period],[data-pk],[data-coin],[data-ia],[data-lu],'
+    + '[data-mvhot],[data-mvrank],[data-mvrow],[data-mvep],'
+    + '.side-hd,.side-item,.p-btn,.pc,.e-btn,.chip,.sort-btn,.navref,.wel-go';
+
+  var LIST = [];
+
+  function usable(el, root){
+    if(!el || el.disabled) return false;
+    var ti = el.getAttribute('tabindex');
+    if(ti === '-1' && !el.hasAttribute('data-tvfi') && el !== document.activeElement) return false;
+    var r = el.getBoundingClientRect();
+    if(r.width < 8 || r.height < 8) return false;
+    if(r.bottom < -20 || r.top > window.innerHeight + 20) return false;
+    if(r.right < 2 || r.left > window.innerWidth - 2) return false;
+    if(el.closest && el.closest('#mvOv')) return false;
+    if(root && (!el.closest || !el.closest(root))) return false;
+    var cs;
+    try{ cs = getComputedStyle(el); }catch(e2){ return false; }
+    if(cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) === 0) return false;
+    return true;
+  }
+
+  function build(){
+    var root = welOn() ? '#welOv' : null;
+    var arr = [].slice.call((root ? q('welOv') : document).querySelectorAll(NAVSEL)), out = [], i, j, el;
+    for(i = 0; i < arr.length; i++){ el = arr[i]; if(usable(el, root)) out.push(el); }
+    if(out.length > 1){
+      var keep = [];
+      for(i = 0; i < out.length; i++){
+        var hasChild = false;
+        for(j = 0; j < out.length; j++){
+          if(j !== i && out[i] !== out[j] && out[i].contains(out[j])){ hasChild = true; break; }
+        }
+        if(!hasChild) keep.push(out[i]);
+      }
+      out = keep;
     }
+    LIST = out;
     return out;
   }
+  function list(){ return build(); }
+
+  function focusEl(el){
+    if(!el) return;
+    if(!el.hasAttribute('tabindex')){ el.setAttribute('tabindex', '-1'); el.setAttribute('data-tvfi', '1'); }
+    try{ el.focus({ preventScroll: true }); }catch(e){ try{ el.focus(); }catch(e2){} }
+  }
+
+  function paneOf(el){
+    var n = el;
+    while(n && n.nodeType === 1){
+      try{
+        var cs = getComputedStyle(n);
+        var oy = cs.overflowY;
+        if((oy === 'auto' || oy === 'scroll' || oy === 'overlay')
+           && n.scrollHeight > n.clientHeight + 4
+           && n.clientHeight >= 0.3 * window.innerHeight) return n;
+      }catch(e){}
+      n = n.parentElement;
+    }
+    return null;
+  }
+
+  function scrollPane(el, dir){
+    var t = paneOf(el) || document.querySelector('.side.on .side-scroll')
+            || document.querySelector('.content') || document.scrollingElement;
+    if(!t) return 0;
+    var step = Math.max(140, Math.round((t.clientHeight || 600) * 0.55)) * (dir > 0 ? 1 : -1);
+    var b = t.scrollTop;
+    t.scrollTop = b + step;
+    if(Math.abs(t.scrollTop - b) < 2){ try{ window.scrollBy(0, step); }catch(e){} }
+    return t.scrollTop - b;
+  }
+
   document.addEventListener('keydown', function(e){
     var k = e.key || '';
-    if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter'].indexOf(k) < 0) return;
-    if(document.getElementById('mvOv')) return;
+    if(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter'].indexOf(k) < 0) return;
+    var ov = q('mvOv');
+    if(ov && ov.style.display !== 'none') return;
     var ae = document.activeElement;
-    if(ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
-    var list = focusables();
-    if(!list.length) return;
+    if(ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && !ae.hasAttribute('data-tvfi')) return;
+    var L = list();
+    if(!L.length) return;
+
     if(k === 'Enter'){
-      if(ae && ae !== document.body){ e.preventDefault(); ae.click(); }
+      if(ae && ae !== document.body && ae !== document.documentElement){ e.preventDefault(); ae.click(); }
       return;
     }
     e.preventDefault();
-    var cr = (ae && ae !== document.body && list.indexOf(ae) >= 0) ? ae.getBoundingClientRect() : null;
-    var px = cr ? cr.left + cr.width / 2 : window.innerWidth / 2;
-    var py = cr ? cr.top + cr.height / 2 : -80;
+
+    var cur = (ae && ae !== document.body && L.indexOf(ae) >= 0) ? ae : null;
+    var cr = cur ? cur.getBoundingClientRect() : null;
+    var px = cr ? cr.left + cr.width / 2 : window.innerWidth * 0.5;
+    var py = cr ? cr.top + cr.height / 2 : -60;
     var dx = k === 'ArrowRight' ? 1 : (k === 'ArrowLeft' ? -1 : 0);
     var dy = k === 'ArrowDown' ? 1 : (k === 'ArrowUp' ? -1 : 0);
-    var best = null, bs = 1e18;
-    for(var i = 0; i < list.length; i++){
-      var el = list[i];
-      if(el === ae) continue;
-      var r = el.getBoundingClientRect();
-      var vx = (r.left + r.width / 2) - px;
-      var vy = (r.top + r.height / 2) - py;
-      if(dx && (dx > 0 ? vx < 8 : vx > -8)) continue;
-      if(dy && (dy > 0 ? vy < 8 : vy > -8)) continue;
-      var main = dx ? Math.abs(vx) : Math.abs(vy);
-      var cross = dx ? Math.abs(vy) : Math.abs(vx);
-      var sc = main + cross * 2.4;
-      if(sc < bs){ bs = sc; best = el; }
-    }
-    if(best){
-      if(!best.hasAttribute('tabindex') && !/^(A|BUTTON|INPUT|SELECT|TEXTAREA)$/.test(best.tagName)) best.setAttribute('tabindex','-1');
-      try{ best.focus({ preventScroll: true }); }catch(err){ best.focus(); }
-      /* 兜底：浏览器拒绝 focus 时手动点 class 高亮 */
-      if(document.activeElement !== best && document.activeElement !== document.body){
-        try{ document.activeElement.blur(); }catch(err){}
+
+    function pick(scope){
+      var best = null, bs = 1e18, i, r, el;
+      for(i = 0; i < L.length; i++){
+        el = L[i];
+        if(el === cur || el.isConnected === false) continue;
+        if(scope && (!el.closest || !el.closest(scope))) continue;
+        r = el.getBoundingClientRect();
+        var vx = (r.left + r.width / 2) - px;
+        var vy = (r.top + r.height / 2) - py;
+        if(dx && (dx > 0 ? vx < 8 : vx > -8)) continue;
+        if(dy && (dy > 0 ? vy < 8 : vy > -8)) continue;
+        var main = dx ? Math.abs(vx) : Math.abs(vy);
+        var cross = dx ? Math.abs(vy) : Math.abs(vx);
+        var sc = main + cross * 2.4;
+        if(sc < bs){ bs = sc; best = el; }
       }
-      try{ best.scrollIntoView({ block: 'center', behavior: 'smooth' }); }catch(err){}
+      return best;
     }
+
+    /* 光标在哪一层就只在这一层里走：弹层 > 侧栏 > 正文，先把光标关在当前这一层 */
+    var host = welOn() ? '#welOv'
+             : (opened(q('sheet')) ? '#sheet'
+             : (opened(q('supCard')) ? '#supCard'
+             : (opened(q('side')) ? '#side' : null)));
+    var scope = null, inSide = false;
+    if(cur && cur.closest){
+      inSide = !!cur.closest('#side');
+      if(cur.closest('#welOv')) scope = '#welOv';
+      else if(cur.closest('#sheet')) scope = '#sheet';
+      else if(cur.closest('#supCard')) scope = '#supCard';
+      else if(inSide) scope = '#side';
+      else if(cur.closest('.content')) scope = '.content';
+    }
+    if(host && (!scope || scope === '.content')) scope = host;
+
+    var best = pick(scope);
+    if(!best && dy){
+      var host = cur || (scope === '#side' ? document.querySelector('.side.on .side-scroll') : null)
+               || document.querySelector('.content');
+      var moved = scrollPane(host, dy);
+      L = build();
+      best = pick(scope);
+      /* 侧栏里上下走到头就停住，不往遮住的正文里跳；左右才允许跨栏 */
+      if(!best && moved === 0 && scope !== '#side' && scope !== '#sheet' && scope !== '#supCard') best = pick(null);
+    }
+    if(!best && dx) best = pick(null);
+    if(!best) return;
+    focusEl(best);
   }, false);
+
+  /* ---------- 点右侧内容：左侧抽屉自动收起（走它自己的关闭函数，状态不会残留） ---------- */
+  document.addEventListener('click', function(e){
+    var s = q('side');
+    if(!opened(s)) return;
+    var t = e.target;
+    if(t.closest && (t.closest('#side') || t.closest('#menuBtn') || t.closest('#sideMask'))) return;
+    var mk = q('sideMask');
+    if(mk) mk.click();
+    if(opened(s)){ s.classList.remove('on'); if(mk) mk.classList.remove('on'); }
+  }, true);
+
+  /* ---------- 选完菜单项：焦点交给内容区，方向键立刻能接着用 ---------- */
+  document.addEventListener('click', function(e){
+    var t = e.target;
+    if(!t.closest || !t.closest('.side-item')) return;
+    setTimeout(function(){
+      var c = document.querySelector('.content');
+      var f = c ? c.querySelector('a[href],button,[data-coin],.p-btn,.chip') : null;
+      if(f) focusEl(f);
+    }, 650);
+  }, true);
+
+  /* ---------- 详情弹层打开：焦点直接送到周期条，左右就能切 ---------- */
+  try{
+    var shEl = q('sheet');
+    if(shEl && window.MutationObserver){
+      new MutationObserver(function(){
+        if(!opened(shEl)) return;
+        setTimeout(function(){
+          var b = shEl.querySelector('.p-btn.on') || shEl.querySelector('.p-btn')
+               || shEl.querySelector('button,a[href]');
+          if(b) focusEl(b);
+        }, 420);
+      }).observe(shEl, { attributes: true, attributeFilter: ['class'] });
+    }
+  }catch(e){}
+
+  /* ---------- 落脚点：欢迎层优先，其次左上角菜单键 ---------- */
+  function land(){
+    if(welOn()){ var g = q('welGo'); if(g){ focusEl(g); return; } }
+    var ae = document.activeElement;
+    if(ae && ae !== document.body && ae !== document.documentElement) return;
+    var mb = q('menuBtn');
+    if(mb) focusEl(mb);
+  }
+  setTimeout(land, 900);
+  setTimeout(land, 2200);
+  try{
+    var wo = q('welOv');
+    if(wo && window.MutationObserver){
+      new MutationObserver(function(){
+        if(!welOn()) setTimeout(function(){ var mb = q('menuBtn'); if(mb) focusEl(mb); }, 320);
+      }).observe(wo, { attributes: true, attributeFilter: ['hidden'] });
+    }
+  }catch(e){}
 })();
 </script>
 </body>
