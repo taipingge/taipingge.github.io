@@ -10483,10 +10483,17 @@
     /* 伪横屏：整层转 90°。用 translateX(100vw) rotate(90deg) + left/top 原点，iOS 上也稳 */
     '#mvOv.mvp-rot90{left:0 !important;top:0 !important;right:auto !important;bottom:auto !important;width:100vh !important;height:100vw !important;margin:0 !important;transform:translateX(100vw) rotate(90deg);transform-origin:top left}',
     '#mvOv .mvp-hud{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.66);color:#fff;font-size:13px;padding:9px 15px;border-radius:12px;opacity:0;transition:opacity .16s;pointer-events:none;z-index:20;white-space:nowrap}',
-    '#mvOv .mvp-hud.on{opacity:1}'
+    '#mvOv .mvp-hud.on{opacity:1}',
+    '#mvOv .mvp-back{background:rgba(255,255,255,.13);border:0;color:#fff;font-size:16px;line-height:1;padding:7px 12px;border-radius:9px;flex:0 0 auto}',
+    '#mvOv .mvp-stage{touch-action:none}',
+    '#mvOv .mvp-dim{position:absolute;left:0;top:0;right:0;bottom:0;background:#000;opacity:0;pointer-events:none;z-index:2}',
+    '#mvOv .mvp-ttl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;font-weight:700}',
+    '@media (max-height:560px){#mvOv>div:first-child{padding:6px 10px!important}#mvOv .mvp-bar{padding:3px 10px calc(5px + env(safe-area-inset-bottom))!important}#mvOv .mvp-btn{padding:5px 8px!important;font-size:12px!important;min-width:30px!important}#mvOv .mvp-seek{height:16px!important}#mvOv #mvTip{display:none!important}#mvOv .mvp-time{font-size:11px!important}}'
   ].join('');
 
   var MVP_FS = 0, MVP_LAND = 0, MVP_HUDT = 0;
+  /* iOS（含微信/QQ 内置浏览器、iPhone 上的 Safari）不能锁屏方向，CSS 旋转会让人看着是歪的，只提示横拿手机 */
+  var MVP_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
   function mvpOvEl(){ return document.getElementById('mvOv'); }
   function mvpVidEl(){ return document.getElementById('mvVid'); }
@@ -10504,9 +10511,17 @@
   }
   /* 横屏切换：优先系统方向锁；锁不住就把整层画面转 90°（真机 WebView 常见） */
   function mvpSetLand(on){
-    MVP_LAND = on ? 1 : 0;
     var ov = mvpOvEl();
     if(!ov) return;
+    if(MVP_IOS){
+      /* iOS 上不做伪横屏旋转：直接把手机横过来就是真横屏，画面和控件都不会歪 */
+      MVP_LAND = 0;
+      ov.classList.remove('mvp-rot90');
+      mvpHud(on ? '把手机横过来看，画面更大' : '竖屏');
+      mvpFsPaint();
+      return;
+    }
+    MVP_LAND = on ? 1 : 0;
     if(!on){
       ov.classList.remove('mvp-rot90');
       try{ if(screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); }catch(e){}
@@ -10698,32 +10713,47 @@
 
     /* 点画面：面板开着就只关面板，否则切播放/暂停 */
     v.addEventListener('click', function(){
+      if(v.__gmov && Date.now() - v.__gmov < 420) return;
       if(sheet.classList.contains('on')){ sheet.classList.remove('on'); return; }
       if(v.paused) v.play().catch(function(){}); else v.pause();
     });
 
-    /* 手势：左半边上下滑调亮度，右半边上下滑调音量，中间点击照旧 */
+    /* 手势（绑在整块画面上，iOS 也能收到）：左侧上下滑=亮度，右侧上下滑=音量 */
+    var stageEl = v.closest('.mvp-stage') || v.parentNode || v;
+    var dimEl = null;
+    if(stageEl && stageEl.appendChild){
+      dimEl = document.createElement('div');
+      dimEl.className = 'mvp-dim';
+      stageEl.appendChild(dimEl);
+    }
     var bri = 1;
     try{ bri = Number(localStorage.getItem('mvp.bri')) || 1; }catch(e){}
-    v.style.filter = 'brightness(' + bri + ')';
+    bri = Math.min(1.25, Math.max(0.25, bri));
+    function paintBri(){
+      try{ v.style.filter = 'brightness(' + bri.toFixed(2) + ')'; }catch(e){}
+      if(dimEl) dimEl.style.opacity = String(Math.max(0, Math.min(0.85, 1 - bri)).toFixed(3));
+    }
+    paintBri();
     var g = {on:0, mode:'', y0:0, b0:1, v0:1};
-    function rect(){ return v.getBoundingClientRect(); }
-    v.addEventListener('touchstart', function(e){
+    stageEl.addEventListener('touchstart', function(e){
       if(e.touches.length !== 1) return;
-      var t = e.touches[0], r = rect();
+      var t = e.touches[0], r = stageEl.getBoundingClientRect();
       var rel = (t.clientX - r.left) / Math.max(1, r.width);
       g.on = 1;
       g.y0 = t.clientY;
       g.b0 = bri;
       g.v0 = v.muted ? 0 : v.volume;
-      g.mode = (rel < 0.4) ? 'bri' : (rel > 0.6 ? 'vol' : '');
+      g.mode = (rel < 0.42) ? 'bri' : (rel > 0.58 ? 'vol' : '');
     }, {passive:true});
-    v.addEventListener('touchmove', function(e){
+    stageEl.addEventListener('touchmove', function(e){
       if(!g.on || !g.mode || e.touches.length !== 1) return;
       var dy = g.y0 - e.touches[0].clientY;   /* 上滑为正 */
+      if(Math.abs(dy) < 4) return;
+      v.__gmov = Date.now();
+      if(e.cancelable){ try{ e.preventDefault(); }catch(_e){} }
       if(g.mode === 'bri'){
         bri = Math.min(1.25, Math.max(0.25, g.b0 + dy / 260));
-        v.style.filter = 'brightness(' + bri.toFixed(2) + ')';
+        paintBri();
         mvpHud('亮度 ' + Math.round(bri * 100) + '%');
       }else{
         var vol = Math.min(1, Math.max(0, g.v0 + dy / 260));
@@ -10731,8 +10761,8 @@
         v.volume = vol;
         mvpHud('音量 ' + Math.round(vol * 100) + '%');
       }
-    }, {passive:true});
-    v.addEventListener('touchend', function(){
+    }, {passive:false});
+    stageEl.addEventListener('touchend', function(){
       if(g.mode === 'bri'){ try{ localStorage.setItem('mvp.bri', bri.toFixed(2)); }catch(e){} }
       g.on = 0; g.mode = '';
       paint();
@@ -10765,8 +10795,9 @@
       ov = document.createElement('div');
       ov.id = 'mvOv';
       ov.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;width:100%;height:100%;z-index:99999;background:#000;display:flex;flex-direction:column';
-      ov.innerHTML = '<div style="display:flex;gap:10px;align-items:center;padding:10px 12px;color:#fff;font-size:12.5px;flex:0 0 auto;width:100%;box-sizing:border-box">' +
-        '<b id="mvT" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block"></b>' +
+      ov.innerHTML = '<div style="display:flex;gap:9px;align-items:center;padding:10px 12px;color:#fff;font-size:12.5px;flex:0 0 auto;width:100%;box-sizing:border-box">' +
+        '<button id="mvBack" class="mvp-back" title="退出播放">←</button>' +
+        '<b id="mvT" class="mvp-ttl"></b>' +
         '<a id="mvOut" target="_blank" rel="noopener" style="color:#8cf;text-decoration:none">原站</a>' +
         '<button id="mvX" style="background:#222;color:#fff;border:0;padding:6px 12px;border-radius:8px">关闭</button></div>' +
         '<div class="mvp-stage" style="position:relative;flex:1 1 auto;min-height:0;width:100%;background:#000;overflow:hidden">' +
@@ -10774,14 +10805,17 @@
         '</div>' +
         '<div id="mvTip" style="color:#999;font-size:11px;padding:6px 12px 12px;flex:0 0 auto;width:100%;box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>';
       document.body.appendChild(ov);
-      ov.querySelector('#mvX').addEventListener('click', function(){
+      var mvExit = function(){
         if(window.mvpCleanup) mvpCleanup();
         var v = document.getElementById('mvVid');
         try{ v.pause(); v.removeAttribute('src'); v.load(); }catch(e){}
         if(MV_HLS){ try{ MV_HLS.destroy(); }catch(e){} MV_HLS = null; }
         if(MV_TIMER){ clearTimeout(MV_TIMER); MV_TIMER = 0; }
         ov.style.display = 'none';
-      });
+      };
+      ov.querySelector('#mvX').addEventListener('click', mvExit);
+      var mvBk = ov.querySelector('#mvBack');
+      if(mvBk) mvBk.addEventListener('click', function(e){ e.stopPropagation(); mvExit(); });
     }
     ov.style.display = 'flex';
     if(!ov.__ui){ mvpInit(ov); ov.__ui = 1; }
@@ -15847,7 +15881,7 @@
       };
     });
   }
-  var BUILD = '2026-12-30.149';
+  var BUILD = '2026-12-30.150';
   var EV_TTL = 300000;
   var EV_AKEY = 'coinprices.evann.v4';
   var EV_MKEY = 'coinprices.evmacro.v4';
