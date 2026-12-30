@@ -10136,8 +10136,8 @@
   }
   function mvLsSave(){ try{ localStorage.setItem('cai.mvSrc', JSON.stringify(MV_CUSTOM)); }catch(e){} }
   /* 成人内容：玉兔整站是成人资源，默认不连；其它源命中关键词的条目也拦掉 */
-  var MV_ADULT_KW = /乱伦|口交|做爱|自慰|肉棒|奶子|操逼|狂操|抽插|淫|裸体|裸照|裸聊|全裸|性交|骚货|妓女|嫖|迷奸|女优|无码|三级片|情色|群交|乳|调教/;
-  var MV_ADULT_TYPE = /伦理|福利|三级|情色|成人|人妻|乱伦|自拍|偷拍|写真|主播|网曝|无码|中文字幕|强奸|性虐|女优|精品推荐|精品视界|熟女/;
+  var MV_ADULT_KW = /乱伦|口交|做爱|自慰|肉棒|奶子|操逼|狂操|抽插|淫|裸体|裸照|裸聊|全裸|性交|骚货|妓女|嫖|迷奸|女优|无码|三级片|情色|群交|乳|调教|约炮|内射|口爆|颜射|射精|无套|探花|外泄|私拍/;
+  var MV_ADULT_TYPE = /伦理|福利|三级|情色|成人|人妻|乱伦|自拍|偷拍|写真|主播|网曝|无码|中文字幕|强奸|性虐|女优|精品推荐|精品视界|熟女|探花|嫖娼|约炮|私房|丝袜/;
   function mvAdultOn(){
     try{ return localStorage.getItem('cai.adult') === '1'; }catch(e){ return false; }
   }
@@ -10152,9 +10152,17 @@
     if(mvAdultOn()) return a;
     return a.filter(function(x){ return !x.adult; });
   }
+  /* 成人来源整条剔除：玉兔（yutu）整站是成人站，按源名/源标识一并拦掉 */
+  var MV_ADULT_SRC_NAME = /玉兔/;
+  function mvAdultSrc(r){
+    if(!r) return false;
+    if(String(r.sk || '') === 'yutu') return true;
+    if(MV_ADULT_SRC_NAME.test(String(r.sn || ''))) return true;
+    return false;
+  }
   function mvSafe(rows){
     if(mvAdultOn()) return rows || [];
-    return (rows || []).filter(function(r){ return !mvAdultHit(r); });
+    return (rows || []).filter(function(r){ return !mvAdultSrc(r) && !mvAdultHit(r); });
   }
   function mvAddSrc(raw){
     var u = String(raw || '').trim();
@@ -15793,7 +15801,7 @@
       };
     });
   }
-  var BUILD = '2026-12-30.146';
+  var BUILD = '2026-12-30.147';
   var EV_TTL = 300000;
   var EV_AKEY = 'coinprices.evann.v4';
   var EV_MKEY = 'coinprices.evmacro.v4';
