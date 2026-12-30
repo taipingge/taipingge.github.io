@@ -10494,6 +10494,8 @@
   var MVP_FS = 0, MVP_LAND = 0, MVP_HUDT = 0;
   /* iOS（含微信/QQ 内置浏览器、iPhone 上的 Safari）不能锁屏方向，CSS 旋转会让人看着是歪的，只提示横拿手机 */
   var MVP_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  /* 只有手机才需要伪横屏；电脑和电视本来就是横屏，转了反而别扭 */
+  var MVP_ROT = !MVP_IOS && /Android|iPhone|iPad|iPod|Mobile|HarmonyOS/i.test(navigator.userAgent) && !/TV|BRAVIA|SHIELD|AFT[A-Z0-9]|SMART-TV|Web0S|Tizen/i.test(navigator.userAgent);
 
   function mvpOvEl(){ return document.getElementById('mvOv'); }
   function mvpVidEl(){ return document.getElementById('mvVid'); }
@@ -10518,6 +10520,12 @@
       MVP_LAND = 0;
       ov.classList.remove('mvp-rot90');
       mvpHud(on ? '把手机横过来看，画面更大' : '竖屏');
+      mvpFsPaint();
+      return;
+    }
+    if(!MVP_ROT){
+      MVP_LAND = 0;
+      ov.classList.remove('mvp-rot90');
       mvpFsPaint();
       return;
     }
@@ -10689,6 +10697,7 @@
         mvpHud('把手机横过来看，画面更大');
         return;
       }
+      if(!MVP_ROT){ mvpHud('屏幕本来就是横的'); return; }
       mvpSetLand(!MVP_LAND);
       mvpHud(MVP_LAND ? '横屏' : '竖屏');
       mvpFsPaint();
