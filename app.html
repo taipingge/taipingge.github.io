@@ -6455,7 +6455,7 @@
   function ppSet(v){ try{ localStorage.setItem(PP_KEY, v); }catch(e){} }
   function ppDel(){ try{ localStorage.removeItem(PP_KEY); }catch(e){} }
   function pGoesWechat(){ return !!tkGet(); }
-  var CH_NAME = { xz: '息知', sc: 'Server酱', pp: 'pushplus', spt: 'WxPusher 极简', wxa: 'WxPusher 应用' };
+  var CH_NAME = { wx: '微信', xz: '息知', sc: 'Server酱', pp: 'pushplus', spt: 'WxPusher 极简', wxa: 'WxPusher 应用' };
   function pushChDetect(tk){
     tk = String(tk || '').trim();
     if(/^SCT/i.test(tk)) return 'sc';
@@ -6697,7 +6697,21 @@
       return pushSendRaw(txt, title).then(function(j){ lastSet(kind); return j; });
     });
   }
-  function pushSendRaw(txt, title){
+  /* 微信主力通道：走站点自己的 /api/wxsend，appsecret 在服务端，网页里没有密钥 */
+  function wxSend(txt, title){
+    var u = '/api/wxsend?t=' + encodeURIComponent(String(title || 'CRYPTO.AI').slice(0, 60)) +
+            '&c=' + encodeURIComponent(String(txt === undefined ? '' : txt).slice(0, 280));
+    return fetch(u, { cache: 'no-store' }).then(function(r){
+      return r.text().then(function(x){ return { st: r.status, body: x }; });
+    }).then(function(o){
+      var j = null;
+      try{ j = JSON.parse(o.body); }catch(e){}
+      if(o.st === 200 && j && j.ok){ pushLogAdd(txt, 'wechat'); return { code: 200, ch: 'wechat' }; }
+      throw new Error((j && (j.err || j.msg)) || String(o.body || ('HTTP ' + o.st)).slice(0, 120));
+    });
+  }
+
+  function pushSendLegacy(txt, title){
     var tk = tkGet(), ch = chGet();
     if(!tk && ppGet()){ tk = ppGet(); ch = 'pp'; }
     if(tk){
@@ -6724,6 +6738,23 @@
     var spt = pushGet();
     if(!spt) return Promise.reject(new Error('还没接通推送：先去推送卡片粘一个令牌'));
     return sptSend(spt, txt);
+  }
+  function pushSendRaw(txt, title){
+    var ch0 = chGet();
+    if(ch0 && ch0 !== 'wx') return pushSendLegacy(txt, title);
+    return wxSend(txt, title).catch(function(e){
+      var tk = tkGet();
+      var why = '微信通道没发出去（' + ((e && e.message) || e) + '）';
+      if(tk){
+        return xzSend(tk, txt, title).then(function(j){
+          if(j && j.code === 200){ pushLogAdd(txt, 'wechat'); return j; }
+          throw new Error(why + '，息知兜底也没成：' + ((j && (j.msg || j.code)) || ''));
+        }).catch(function(e2){
+          throw new Error(/兜底/.test((e2 && e2.message) || '') ? e2.message : why + '，息知兜底也失败');
+        });
+      }
+      throw new Error(why + '；息知兜底也没令牌');
+    });
   }
   function pushTip(t){
     var el = document.getElementById('pushMsg');
@@ -6753,10 +6784,10 @@
             ' <button class="linkbtn" data-resend="' + i + '" style="font-size:11px;color:var(--accent);margin-left:2px">重发</button>';
         }).join('<br>') + '</div>'
       : '<div class="smsub" style="margin-top:8px">还没有推送记录。</div>';
-    var statusHtml = live
-      ? '<span class="pill" style="color:#16a34a">' + (chTag[ch] || '通道') + ' 已接通</span> 消息进你微信的「' +
+    var statusHtml = (chGet() && chGet() !== 'wx')
+      ? '<span class="pill" style="color:#16a34a">' + (chTag[ch] || '通道') + ' 已接通（手动指定）</span> 消息进你微信的「' +
         (ch === 'sc' ? '方糖' : (ch === 'pp' ? 'pushplus' : (ch === 'wxa' ? 'WxPusher App' : '息知'))) + '」会话。'
-      : '<span class="pill" style="color:#16a34a">云端在发</span> 早报、晚报、价格提醒都是云端直接推到你微信的，这台手机不填令牌也照样收得到；这里填只是为了方便在这台机器上手动「发条测试」。';
+      : '<span class="pill" style="color:#16a34a">微信 · CRYPTO.AI 通知 已接通</span> 主力通道：服务端代发，密钥不在这台设备上；下面那个令牌框留空就走微信，填了才切回息知 / WxPusher 当兜底。';
     var tipHtml = PUSHNOTE
       ? '<b style="color:#16a34a">' + pEsc(PUSHNOTE) + '</b>'
       : (live ? '通道好了以后，下面这些开关决定什么时候推、推什么。'
@@ -16141,7 +16172,7 @@
       };
     });
   }
-  var BUILD = '2026-12-31.158';
+  var BUILD = '2026-12-31.159';
   var EV_TTL = 300000;
   var EV_AKEY = 'coinprices.evann.v4';
   var EV_MKEY = 'coinprices.evmacro.v4';
