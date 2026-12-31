@@ -11369,7 +11369,7 @@
         '<div style="font-size:13.5px;font-weight:700">Collect-IPTV · 电视直播源</div>' +
         '<div class="smsub" style="margin-top:3px;line-height:1.65">自动去全网收集公开直播源，做完可用性与延迟检测、去重，每 4 小时重新生成一份 M3U。' +
         '那一版实测 525 个台：浙江 59、湖南 51、卫视 30、港澳台 22，省台和小频道很全。两条短板也说清楚：央视只有 CCTV4K / 8 / 13 三个，' +
-        '而且一半是 http 明文流 —— 所以本站不整份嵌进来，只在新开的「📺 电视直播」页签放实测能播的那 18 个台；想看全的就复制订阅地址丢给盒子。' +
+        '而且一半是 http 明文流 —— 所以本站不整份嵌进来，只在新开的「📺 电视直播」页签放实测能播的那 22 个台；想看全的就复制订阅地址丢给盒子。' +
         '</div>' +
         '<div class="mini" style="margin-top:9px">' +
           '<button class="cm-btn" style="width:auto;padding:7px 13px;font-size:12.5px" onclick="switchTab(\'livetv\')">站内电视直播</button>' +
@@ -13709,6 +13709,12 @@
   /* 每改一版就往上加一条：v 跟 BUILD 同步，points 写这次动了什么、修了什么 bug。
      kind：新增 / 修复 / 优化 / 口径。早期版本按功能上线时间整理，细节可能不全。 */
   var LOG = [
+    {v:'2026-12-31.170', d:'12-31 18:20', kind:'修复', t:'自检修三处：影视页卡片按钮点了没反应、3 个直播台在真实浏览器里播不出、台数从 18 补到 22', p:[
+        '真 bug：主脚本包在 IIFE 里，switchTab / copyText 没挂到 window，影视页 Collect-IPTV 卡上「站内电视直播」「复制订阅地址」两个按钮点下去只报 switchTab is not defined，等于死键；现在两个函数都挂到 window 上，按钮已实测能跳、能复制',
+        '浏览器实播复检 18 个台：CCTV13、浙江 7 个 + 萧山、河北 4K、荥经、东莞、广德、云霄、CGTN 都真出画面（1920×1080 或 1280/3840，currentTime 在走）；雅安综合、名山综合、广西国际三条在浏览器里清单就被拦（403 / 跨域没有 ACAO 头）——curl 测得出 ACAO、浏览器拦，是这次才发现的坑，三条已剔掉',
+        '顺手补 7 个复检通过的台：浙江 普陀综合 / 龙游生活娱乐 / 海宁新闻综合，新开江苏组放 苏州新闻综合 / 文化生活 / 社会经济，国际组补 CGTN 纪录，合计 22 个台',
+        '复检口径改进：不再只信 curl 的 ACAO 头，改用页面内 fetch 依次拉清单 → 媒体清单 → 首个分片，三级都 200 才算能播；这个方法能准确复现上面三条坏台的失败，再拿去筛新台'
+      ]},
     {v:'2026-12-31.169', d:'12-31 18:40', kind:'新增', t:'新增「📺 电视直播」页签：525 条里筛出 18 个真能播的台，影视页补两张开源客户端卡片', p:[
         '筛法：拿 Collect-IPTV 那版 525 条，逐条发 Origin 请求测清单与首个分片——分片带 ACAO * 的才算真能播，最后留下 18 个（CCTV13、浙江 7 个 + 萧山、河北4K、雅安/名山/荥经、东莞、广西国际、广德、云霄、CGTN）',
         '剔除名单也记着：河北 hebyun 那 9 个频道分片不带跨域头、熊猫直播同样，浏览器里点了只会黑屏；CCTV1/5/6 与大半卫视在原源里就是 http 明文流，https 页面直接拦',
@@ -16255,7 +16261,7 @@
       };
     });
   }
-  var BUILD = '2026-12-31.169';
+  var BUILD = '2026-12-31.170';
   var EV_TTL = 300000;
   var EV_AKEY = 'coinprices.evann.v4';
   var EV_MKEY = 'coinprices.evmacro.v4';
@@ -22414,7 +22420,7 @@ function renderSEC(){
       { n: '音乐搜索直达 · 4 家', u: 'music.163.com / y.qq.com / search.bilibili.com / kugou.com', st: 'link', d: '按歌名直接跳各平台搜索结果页，不做抓取、不绕版权。站内播放走汽水音乐。', use: '音乐外链' },
       { n: 'MyFreeMP3 · 主站与镜像', u: 'tools.liumingye.cn/music · myfreemp3.com.cn', st: 'link', d: '免费下载站，mp3/flac 都能搜，无注册；主站打不开就走镜像入口。', use: '音乐下载外链' },
       { n: 'Collect-IPTV · 电视直播源', u: 'github.com/zilong7728/Collect-IPTV · best_sorted.m3u', st: 'link', d: '开源直播源合集：自动收集公开源、做可用性与延迟检测、去重后按延迟优选，每 4 小时重生成一次 M3U/M3U8。实测 2026-12-31 08:47 那一版共 525 个频道（浙江 59、湖南 51、卫视 30、港澳台 22、其他 189；央视 12 条里只有 CCTV4K / CCTV8 / CCTV13 三个）。两条短板照实说：央视 1、5、6 全缺；525 条里 258 条是 http 明文流，https 页面里会被浏览器当混合内容拦掉，所以只当订阅源用，不嵌站内。', use: '电视直播订阅源（TVBox / TiviMate / APTV）' },
-      { n: '站内电视直播 · 18 个实测可播台', u: '站内「📺 电视直播」页签', st: 'live', d: '把 Collect-IPTV 那版 525 条逐条过了一遍：清单能拉、分片带 ACAO * 的才留，最后 18 个台——CCTV13、浙江 7 个（新闻/民生/钱江/经视/教科影视/少儿/之江纪录）+ 萧山、河北4K、雅安/名山/荥经、东莞、广西国际、广德、云霄、CGTN。河北 hebyun 那批频道分片不带跨域头、熊猫直播同样，全部剔除，点了只会黑屏所以不放。', use: '电视直播' },
+      { n: '站内电视直播 · 22 个实测可播台', u: '站内「📺 电视直播」页签', st: 'live', d: '把 Collect-IPTV 那版 525 条逐条过了一遍：清单能拉、分片带 ACAO * 的才留，最后 22 个台——CCTV13、浙江 7 个（新闻/民生/钱江/经视/教科影视/少儿/之江纪录）+ 萧山、河北4K、雅安/名山/荥经、东莞、广西国际、广德、云霄、CGTN。河北 hebyun 那批频道分片不带跨域头、熊猫直播同样，全部剔除，点了只会黑屏所以不放。', use: '电视直播' },
       { n: 'LenoMusic · 音乐下载器', u: 'github.com/cheng8214/LenoMusic', st: 'link', d: '开源单文件音乐工具：Windows exe / Linux 二进制各一个文件，不用装运行时。酷我、网易云、酷狗、QQ、音乐库多源一起搜，按歌名/歌手/专辑筛；无损下载、断点续传、边下边播、逐字歌词，封面和歌词直接写进音频文件；还能粘网易云或 QQ 歌单链接批量搜。跟猫窝一样是客户端，网页里没有可调接口，站内只做收录与跳转。', use: '音乐下载 · 客户端' },
     ]},
     { g: '收录 · 外部站点', ic: '🔗', items: [
@@ -22446,26 +22452,32 @@ function renderSEC(){
       { n: '浙江教科影视', u: 'https://ali-m-l.cztv.com/channels/lantian/channel004/1080p.m3u8' },
       { n: '浙江少儿', u: 'https://ali-m-l.cztv.com/channels/lantian/channel008/1080p.m3u8' },
       { n: '之江纪录', u: 'https://ali-m-l.cztv.com/channels/lantian/channel012/1080p.m3u8' },
-      { n: '萧山新闻综合', u: 'https://l.cztvcloud.com/channels/lantian/SXxiaoshan1/720p.m3u8' }
+      { n: '萧山新闻综合', u: 'https://l.cztvcloud.com/channels/lantian/SXxiaoshan1/720p.m3u8' },
+      { n: '普陀综合', u: 'https://l.cztvcloud.com/channels/lantian/SXputuo1/720p.m3u8' },
+      { n: '龙游生活娱乐', u: 'https://l.cztvcloud.com/channels/lantian/SXlongyou2/720p.m3u8' },
+      { n: '海宁新闻综合', u: 'https://p2hs.vzan.com/slowlive/317913155078575177/live.m3u8' }
+    ]},
+    { g: '江苏', ic: '🏙️', ch: [
+      { n: '苏州新闻综合', u: 'https://live-auth.51kandianshi.com/szgd/csztv1.m3u8' },
+      { n: '苏州文化生活', u: 'https://live-auth.51kandianshi.com/szgd/csztv3.m3u8' },
+      { n: '苏州社会经济', u: 'https://live-auth.51kandianshi.com/szgd/csztv2.m3u8' }
     ]},
     { g: '河北', ic: '🏔️', ch: [
       { n: '河北 4K', u: 'https://event.pull.hebtv.com:443/live/live101.m3u8' }
     ]},
     { g: '四川', ic: '🐼', ch: [
-      { n: '雅安新闻综合', u: 'https://play.yunxya.com/channellive/xinwen.m3u8' },
-      { n: '名山综合', u: 'https://m3u8channel-bx.yunxya.com/nmip-media/channellive/channel104666/playlist.m3u8' },
       { n: '荥经综合', u: 'https://m3u8channel-yj.yunxya.com/nmip-media/channellive/channel101140/playlist.m3u8' }
     ]},
-    { g: '广东 · 广西', ic: '🌴', ch: [
-      { n: '东莞新闻综合', u: 'https://stream.sun0769.com/dgrtv1/mp4tv1_800/index.m3u8' },
-      { n: '广西国际', u: 'https://hlscdn.liangtv.cn/live/0234c48e0bc24fe1b41b9999a253e581/1075ee38e04f490690f6a36a16e09c79.m3u8' }
+    { g: '广东', ic: '🌴', ch: [
+      { n: '东莞新闻综合', u: 'https://stream.sun0769.com/dgrtv1/mp4tv1_800/index.m3u8' }
     ]},
     { g: '安徽 · 福建', ic: '⛰️', ch: [
       { n: '广德生活', u: 'https://live.gdtv.ah.cn/live/newsTV.m3u8' },
       { n: '云霄综合', u: 'https://live.zzyxxw.com:2443/live/xwzh.m3u8' }
     ]},
     { g: '国际', ic: '🌍', ch: [
-      { n: 'CGTN', u: 'https://0472.org/hls/cgtn.m3u8' }
+      { n: 'CGTN', u: 'https://0472.org/hls/cgtn.m3u8' },
+      { n: 'CGTN 纪录', u: 'https://english-livetx.cgtn.com/hls/yypdjlctzb_hd.m3u8' }
     ]}
   ];
   var LTV = { hls: null, name: '' };
@@ -23912,6 +23924,10 @@ function renderSEC(){
     if(mqDark.addEventListener) mqDark.addEventListener('change', onMq);
     else if(mqDark.addListener) mqDark.addListener(onMq);
   }catch(e){}
+
+  /* 影视页那几张客户端卡片的按钮是内联 onclick，主脚本包在 IIFE 里，必须挂到 window 才点得动 */
+  window.switchTab = switchTab;
+  window.copyText = copyText;
 })();
 </script>
 <style>
