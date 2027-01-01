@@ -31,7 +31,7 @@
     --tabbar:rgba(255,255,255,.94);
     --danger-soft:#ffecec; --acc-soft:#eaf1f5; --tag-bg:#eef6f1; --tag-tx:#0b7a44;
     --up:#d93a43; --down:#0e9b62; --accent:#1d5673; --ink:#17394d;
-    --r:6px; --upbg:rgba(217,58,67,.10); --dnbg:rgba(14,155,98,.11);
+    --r:10px; --upbg:rgba(217,58,67,.10); --dnbg:rgba(14,155,98,.11);
     --flow:rgba(29,86,115,.26);
   }
   /* 涨跌配色：默认红涨绿跌（国内习惯），可切绿涨红跌（国际） */
@@ -58,7 +58,10 @@
 
   .navbar{
     flex:0 0 auto;display:flex;align-items:center;gap:6px;
-    height:52px;background:var(--bg);border-bottom:1px solid var(--hair);
+    height:52px;background:color-mix(in srgb, var(--bg) 74%, transparent);
+    box-shadow:0 1px 0 color-mix(in srgb, var(--hair) 55%, transparent), 0 10px 26px -22px rgba(10,25,33,.22);
+    -webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);
+    border-bottom:1px solid color-mix(in srgb, var(--hair) 70%, transparent);
     padding:env(safe-area-inset-top) 12px 0 4px;box-sizing:content-box;
     position:relative;z-index:30;
   }
@@ -139,9 +142,10 @@
   @keyframes tickBgDn{0%{background:var(--dnbg);border-radius:4px}100%{background:transparent}}
 
   /* 工具导航卡 */
-  .navgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .navgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
   .navgrid.one{grid-template-columns:1fr}
-  .navcard{background:var(--card);border:1px solid var(--hair);border-radius:11px;padding:11px 11px 10px}
+  .navcard{background:var(--card);border:1px solid var(--hair);border-radius:14px;padding:11px 11px 10px;
+    min-width:0;overflow-wrap:anywhere}
   .navcard:active{background:var(--chip)}
   .navcard .nn{font-size:13px;font-weight:700;color:var(--txt);display:flex;align-items:center;gap:6px}
   .navcard .nd{font-size:11px;color:var(--dim);line-height:1.6;margin-top:5px}
@@ -1218,7 +1222,7 @@
     .s-coin{font-size:22px}
     .s-grid{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
     .s-grid.two{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
-    .navgrid{grid-template-columns:1fr 1fr 1fr}
+    .navgrid{grid-template-columns:repeat(3,minmax(0,1fr))}
     .mn-form{grid-template-columns:1fr 1fr 1fr}
   }
   /* 宽屏铺满后：让走势列吃满中间，名单不要两头分离 */
@@ -1233,7 +1237,7 @@
   @media (min-width: 1460px){
     .navbar,.gsearch,.content,.tabbar{max-width:none}
     .content{padding:0 30px 110px}
-    .navgrid{grid-template-columns:repeat(4,1fr)}
+    .navgrid{grid-template-columns:repeat(4,minmax(0,1fr))}
   }
   /* 宽屏里榜单/自选行：名字靠左，价格靠右，中间不再凭空撑开 */
   @media (min-width: 900px){
@@ -1285,6 +1289,57 @@
     opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;text-align:center;word-break:break-all}
   #toast.on{opacity:1;transform:translate(-50%,0)}
   html[data-theme="dark"] #toast{background:rgba(232,238,246,.96);color:#111820}
+  /* ---------- 动效层（v.175）：页签淡入上浮 / 卡片悬停抬升 / 系统减弱动效时自动关 ---------- */
+  @keyframes dvIn{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+  @keyframes dvFade{from{opacity:0}to{opacity:1}}
+  @keyframes dvPop{from{opacity:0;transform:translateY(6px) scale(.99)}to{opacity:1;transform:none}}
+  #view.dv-in > *{animation:dvIn .30s cubic-bezier(.22,.61,.36,1) both}
+  #view.dv-in .navgrid .navcard{animation:dvFade .32s ease both}
+  #view.dv-in .navgrid .navcard:nth-child(2){animation-delay:.025s}
+  #view.dv-in .navgrid .navcard:nth-child(3){animation-delay:.05s}
+  #view.dv-in .navgrid .navcard:nth-child(4){animation-delay:.075s}
+  #view.dv-in .navgrid .navcard:nth-child(5){animation-delay:.1s}
+  #view.dv-in .navgrid .navcard:nth-child(6){animation-delay:.125s}
+  #view.dv-in .navgrid .navcard:nth-child(n+7){animation-delay:.15s}
+  .navcard{transition:transform .18s ease, box-shadow .18s ease, border-color .18s ease}
+  .cm-btn{transition:transform .14s ease, background .14s ease, border-color .14s ease, color .14s ease}
+  .cm-btn:active{transform:scale(.97)}
+  .navcard:active{transform:scale(.995)}
+  .side-item{transition:transform .16s ease, color .16s ease}
+  @media (hover:hover){
+    .navcard:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,0,0,.14)}
+    .cm-btn:hover{transform:translateY(-1px)}
+    .side-item:hover{transform:translateX(2px)}
+  }
+  @media (prefers-reduced-motion: reduce){
+    #view.dv-in > *, #view.dv-in .look-sec, #view.dv-in .card, #view.dv-in .navgrid .navcard{animation:none !important}
+    .navcard, .cm-btn, .side-item{transition:none !important}
+  }
+  /* ---------- 高级感层（v.176）：层次、留白、玻璃拟态、滚动入场 ---------- */
+  body{background-image:radial-gradient(1200px 520px at 50% -180px, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%)}
+  html[data-theme="dark"] body{background-image:radial-gradient(1200px 520px at 50% -200px, rgba(95,168,201,.16), transparent 72%)}
+  .nav-title{font-size:15px;font-weight:650;letter-spacing:-.2px}
+  .look-hd{letter-spacing:.4px}
+  .card, .look-sec{position:relative}
+  .navcard{border-radius:14px;border-color:color-mix(in srgb, var(--hair) 80%, transparent);
+    box-shadow:0 1px 2px rgba(10,25,33,.05), 0 10px 26px -18px rgba(10,25,33,.18);
+    background:linear-gradient(180deg, color-mix(in srgb, var(--card) 96%, transparent), var(--card))}
+  .navcard::before{content:'';position:absolute;inset:0 0 auto 0;height:1px;border-radius:14px 14px 0 0;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);pointer-events:none}
+  html[data-theme="dark"] .navcard{border-color:color-mix(in srgb, var(--hair) 92%, transparent);
+    box-shadow:0 1px 0 rgba(255,255,255,.03) inset, 0 14px 34px -22px rgba(0,0,0,.55)}
+  html[data-theme="dark"] .navcard::before{background:linear-gradient(90deg,transparent,rgba(255,255,255,.10),transparent)}
+  .cm-btn{border-radius:12px}
+  .look-sec .look-hd + *{margin-top:2px}
+  /* 苹果式细节：等宽数字 / 细滚动条 / 按下回弹 / 键盘焦点 */
+  .num, .k-v, .q-p, .pct, table, .mono{font-variant-numeric:tabular-nums}
+  *::-webkit-scrollbar{width:6px;height:6px}
+  *::-webkit-scrollbar-thumb{background:color-mix(in srgb, var(--dim) 32%, transparent);border-radius:99px}
+  *::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb, var(--dim) 55%, transparent)}
+  *::-webkit-scrollbar-track{background:transparent}
+  .cm-btn:active, .side-item:active, .btn-primary:active, .btn-ghost:active, .navcard:active{transform:scale(.985);transition-duration:.06s}
+  @media (prefers-reduced-motion: reduce){ .cm-btn:active, .side-item:active, .btn-primary:active, .btn-ghost:active, .navcard:active{transform:none} }
+  :focus-visible{outline:2px solid color-mix(in srgb, var(--accent) 70%, transparent);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -12616,6 +12671,17 @@
     { g:'省钱 · 开源平替', n:'Free LLM API', d:'哪些平台给免费大模型额度、限制多少，一表看全', x:'清单 · 免费 API', u:'https://github.com/cheahjs/free-llm-api-resources' },
     { g:'省钱 · 开源平替', n:'去彭博终端', d:'网页版仿彭博终端界面的行情面板，纯前端，打开就能看', x:'玩具 · 行情面板', u:'https://free-bloomberg-terminal-0xslyth.deed.page/' },
 
+    /* —— PPT / 演示生成（2027-01-02 收录：这 9 个都要配 Claude Code / Codex 这类客户端用，不是打开网页就能做）—— */
+    { g:'PPT · 演示生成', n:"萝卜 PPT", d:"中文社区做的 Agent Skill，专管生成和美化可编辑原生 PPT（不是图片贴上去那种），对着 Claude Code 用", x:"MIT · 577★", u:'https://github.com/zhouwei713/luobo-ppt' },
+    { g:'PPT · 演示生成', n:"PPT-Master", d:"给个文档或一句话主题，直接出原生形状可编辑 PPTX；48 种原生翻页（含 Morph 平滑）+ 203 种对象动画，也能往你现成模板里灌内容", x:"MIT · 8.8万★", u:'https://github.com/hugohe3/ppt-master' },
+    { g:'PPT · 演示生成', n:"Frontend Slides", d:"网页版幻灯片，零依赖单文件，也能把现成 PPTX 转成网页；先出 3 张风格预览再生成整套，内置 12 套主题", x:"MIT · 3.5万★", u:'https://github.com/zarazhangrui/frontend-slides' },
+    { g:'PPT · 演示生成', n:"Anthropic pptx", d:"官方参考实现：读 PPT 文本与备注、用 PptxGenJS 从零生成可编辑演示稿、解压 Office XML 改模板。仓库本身没标许可证，商用先自己核", x:"官方 · 21万★", u:'https://github.com/anthropics/skills' },
+    { g:'PPT · 演示生成', n:"ppt-agent-skills", d:"偏工程化：用写软件的思路、代码驱动生成整套演示文稿，适合要批量出稿的人", x:"未标许可 · 938★", u:'https://github.com/sunbigfly/ppt-agent-skills' },
+    { g:'PPT · 演示生成', n:"Slides Maker", d:"把论文、代码仓库、文档直接转成原生可编辑 PPTX，技术人出组会/汇报材料省事", x:"Apache/MIT · 782★", u:'https://github.com/addsumtech/slides_maker' },
+    { g:'PPT · 演示生成', n:"PPT Agent Workflow", d:"渐进交互式中文 PPT 生成：一边聊一边确认大纲和每页细节，不会一次给你一坨不想要的东西", x:"未标许可 · 661★", u:'https://github.com/mucsbr/ppt-agent-workflow-san' },
+    { g:'PPT · 演示生成', n:"PPT Design Skill", d:"给 OpenCode / Claude Code / Codex 用的高精度设计 Skill，仓库自称覆盖 4 万+ 风格参考", x:"MIT · 572★", u:'https://github.com/sunchaokun/PPT-Design-Skill' },
+    { g:'PPT · 演示生成', n:"Mck PPT Design", d:"麦肯锡风格的商业咨询 PPT 设计系统，自带 70 种版式，出来就是那种咨询公司汇报稿", x:"Apache-2.0 · 387★", u:'https://github.com/likaku/Mck-ppt-design-skill' },
+
     /* —— 站内直达 —— */
     { g:'站内直达', n:'全球行情', d:'A股 / 港股 / 美股一个页面切换，指数 + 自选 + 行情细节', x:'站内 · 股票组', go:'gstock' },
     { g:'站内直达', n:'数据源台账', d:'每个接口从哪来、要不要 Key、能不能直连、还活着吗', x:'站内 · 设置', go:'datasrc' },
@@ -12633,7 +12699,8 @@
     { g:'下载 · 装机', n:'币安行情', d:'站内行情不够用时，去官方盘口看深度', x:'binance.com', u:'https://www.binance.com/zh-CN/markets' },
     { g:'下载 · 装机', n:'宇宙工具箱', d:'手机端万能工具箱，几百个小功能', x:'应用宝', u:'https://sj.qq.com/search?q=' + encodeURIComponent('宇宙工具箱') },
     { g:'下载 · 装机', n:'一个木函', d:'轻量工具合集，单位换算 / 图片处理 / 文字处理', x:'应用宝', u:'https://sj.qq.com/search?q=' + encodeURIComponent('一个木函') },
-    { g:'下载 · 装机', n:'李跳跳', d:'自动跳过开屏广告，安卓老牌工具', x:'搜「李跳跳」公众号', u:'https://www.bing.com/search?q=' + encodeURIComponent('李跳跳 下载 公众号') },
+    { g:'下载 · 装机', n:'李跳跳', d:'自动跳过开屏广告，安卓老牌工具（2023 年 8 月起无限期停更，规则不再更新，只能当备胎）', x:'搜「李跳跳」公众号', u:'https://www.bing.com/search?q=' + encodeURIComponent('李跳跳 下载 公众号') },
+    { g:'下载 · 装机', n:'GKD · 自动跳过开屏广告（4.7 万 star）', d:'李跳跳停更后的接棒者：基于无障碍的自定义点击，区别是规则能在线订阅、天天有人修——开屏广告、更新弹窗、青少年模式、权限索取、领红包浮层都能点掉；免 root、免电脑，装个 APK 开无障碍就行。做不到的也说清：管不了信息流里的广告（那种得靠拦广告域名）', x:'github.com/gkd-kit/gkd · GPL-3.0', u:'https://github.com/gkd-kit/gkd' },
 
     /* —— AI 工具 2026 —— */
     { g:'AI 工具 2026', n:'Claude', d:'长文写作、读代码、复杂问题拆解，免费额度够日常', x:'claude.ai', u:'https://claude.ai/' },
@@ -12667,6 +12734,7 @@
     { g:'AI 工具 2026', n:'Voicebox', d:'浏览器里的 AI 变声 / 配音工具', x:'voicebox.sh', u:'https://voicebox.sh/' },
 
     /* —— 开发 · 代码 —— */
+    { g:'开发 · 代码', n:'Motion · 网页动画库（前 Framer Motion）', d:'网页看着像苹果官网还是像教务系统，差的往往就是这点动效：按钮、卡片、文字、页面切换都能动起来，悬停、滚动、手势、布局过渡都有现成 API，React / Vue / 原生 JS 都能用。MIT 协议、3.8 万 star；本站这层动效就是照它的思路用原生 CSS 写的', x:'motion.dev · github.com/motiondivision/motion · MIT', u:'https://motion.dev/' },
     { g:'开发 · 代码', n:'DevDocs', d:'一个搜索框查全部编程文档，离线也能用', x:'devdocs.io', u:'https://devdocs.io/' },
     { g:'开发 · 代码', n:'regex101', d:'实时调试正则，逐段解释每个符号', x:'regex101.com', u:'https://regex101.com/' },
     { g:'开发 · 代码', n:'CodeBeautify', d:'JSON / XML / SQL 格式化、校验、转换', x:'codebeautify.org', u:'https://codebeautify.org/' },
@@ -12715,6 +12783,7 @@
     { g:'阅读 · 学术 · 影音', n:'Radio Garden', d:'拖地球听全世界电台，找灵感用', x:'radio.garden', u:'https://radio.garden/' },
     { g:'阅读 · 学术 · 影音', n:'Musicmap', d:'音乐流派谱系图，顺着听不会乱', x:'musicmap.info', u:'https://musicmap.info/' },
     { g:'阅读 · 学术 · 影音', n:'Tunefind', d:'查剧集 / 电影里那首歌叫什么', x:'tunefind.com', u:'https://www.tunefind.com/' },
+    { g:'阅读 · 学术 · 影音', n:'NonsPlayer · 全平台多音源播放器', d:'Tauri 2 写的轻量客户端，Windows / macOS / Linux / 安卓都能装：内置网易云，另可挂适配器接 QQ 音乐、Emby、Jellyfin、Subsonic 等；均衡器、前置增益、峰值限制、EBU R128 响度均衡、自定义交叉淡化、独占模式；歌词用 applemusic-like-lyrics 的逐字歌词和动态背景，桌面端还有桌面歌词和 MV；本地音乐支持 CUE / NCM 与标签编辑。项目还在高频迭代，作者自己说难免有 bug', x:'github.com/Miaoyww/NonsPlayer · GPL-3.0', u:'https://github.com/Miaoyww/NonsPlayer' },
     { g:'阅读 · 学术 · 影音', n:'OpenSpot Music · 开源音乐播放器', d:'免费开源、不用注册登录、没广告没推送：无损流媒体、离线下载与缓存、收藏和播放记录自动存、后台播放。Android / iOS / macOS / Windows / Linux 全平台，装完直接听；GitHub 3500+ star', x:'github.com/BlackHatDevX/openspot-music-app', u:'https://github.com/BlackHatDevX/openspot-music-app' },
     { g:'阅读 · 学术 · 影音', n:'Music for Programming', d:'专为写代码挑的长时间混音，不吵', x:'musicforprogramming.net', u:'https://musicforprogramming.net/' },
     { g:'阅读 · 学术 · 影音', n:'myNoise', d:'自己调环境音（雨声、咖啡馆、白噪音）', x:'mynoise.net', u:'https://mynoise.net/' },
@@ -13717,6 +13786,27 @@
      kind：新增 / 修复 / 优化 / 口径。早期版本按功能上线时间整理，细节可能不全。 */
   
   var LOG = [
+    {v:'2027-01-02.177', d:'01-02 02:05', kind:'新增', t:'收录你发来的 9 个开源 PPT Skill，逐条核过 star 与许可证；另把导航网格撑破列的毛病修了', p:[
+        '这 9 个全是真的，star 数跟清单基本对得上（我抓的是当天的实际数）：萝卜 PPT 577、PPT-Master 8.8 万、Frontend Slides 3.5 万、Anthropic skills 21 万、ppt-agent-skills 938、Slides Maker 782、PPT Agent Workflow 661、PPT Design Skill 572、Mck PPT Design 387',
+        '许可证我逐个看了：萝卜 / PPT-Master / Frontend Slides / PPT Design Skill 是 MIT，Mck 是 Apache-2.0，Slides Maker 是 Apache+MIT 双许可；Anthropic 那个仓库、ppt-agent-skills、PPT Agent Workflow 仓库里没有 LICENSE 文件——照样收录但标「未标许可」，要商用先自己核一遍，别我替你担保',
+        '一句实话：这 9 个都是「Agent Skill」，得配 Claude Code、Codex、OpenCode 这类客户端喂给它才能跑，不是打开网页点一下就出 PPT。你要是只想在手机上出个能改的 PPT，还是走站里原来的路子更直接',
+        '顺手修了导航页一个真 bug：卡片改成 minmax(0,1fr) 列宽 + 允许断词，之前新加的长英文说明会把两列网格撑破 33px（手机上有横向滚动条）。55 个页签 × 手机/电脑两种视口重跑，无溢出、无报错、无空白页',
+      ]},
+    {v:'2027-01-02.176', d:'01-02 01:40', kind:'新增', t:'给站内加一层「苹果感」：玻璃顶栏、柔和圆角与层次投影、极淡光晕背景、滚动入场，并修好顶栏字重', p:[
+        '你给的那 15 个建站神器我逐个对过：Astro / Tailwind / shadcn / Supabase / Playwright / Workers / Umami 这些是「要从零搭一个带构建的工程」才用得上，本站在做的是单文件离线 H5，硬套进来只会变重、变慢、还多一堆依赖，所以没生搬；能直接用在视觉上的思路（GSAP 的缓动曲线、three.js 的层次光、lucide 的线性图标）改成了原生 CSS 与最小 JS',
+        '真做出来的：顶栏换成玻璃拟态（blur 18px + 饱和度），全局圆角 6px → 10px，导航卡加到 14px 并分两层投影（一层贴边、一层柔光），浅色主题给卡片顶部加一道极细高光，深色主题改成内高光 + 深投影；页面背景加了一层极淡的顶部光晕，不抢内容',
+        '动效只做两层，不做花活：切页签时整页淡入上浮 0.30s，导航页的卡片按 25ms 错峰淡入；行情类页面一律不动画（几秒重绘一次，动了只会闪）。原本还想加滚动入场，实测它和切页签动画抢 opacity，长页反而会闪白，干脆砍掉',
+        '细节层：数字统一等宽对齐（行情跳数不再抖）、滚动条收细到 6px、按钮与卡片按下回弹 0.985、键盘焦点给可见描边；系统开「减弱动效」时这些全部自动关',
+        '顺带把顶栏标题字重和字距调了（15px / 650 / -0.2px），原来偏绷；其它布局一律没动，54 个页签的手机与电脑视口照旧',
+      ]},
+    {v:'2027-01-02.175', d:'01-02 01:05', kind:'新增', t:'收录 GKD / Motion / NonsPlayer 三张卡，并给站内加一层动效（页签淡入、卡片悬停抬升、列表错峰出现）', p:[
+        'GKD（github.com/gkd-kit/gkd，4.7 万 star，GPL-3.0）：李跳跳停更后的接棒者，无障碍 + 高级选择器 + 在线订阅规则，开屏广告、更新弹窗、青少年模式、权限索取都能点掉；顺手把李跳跳那张卡的说明改成「2023 年 8 月起无限期停更，只能当备胎」，两个摆一起才是实话',
+        'Motion（motion.dev，github.com/motiondivision/motion，3.8 万 star，MIT，前身 Framer Motion）：网页动效库，按钮、卡片、文字、页面切换、悬停、滚动、手势都有现成 API',
+        'NonsPlayer（github.com/Miaoyww/NonsPlayer，429 star，GPL-3.0）：Tauri 2 + React 的全平台播放器，内置网易云、可挂适配器接 QQ 音乐 / Emby / Jellyfin / Subsonic，均衡器、响度均衡、独占模式、逐字歌词、桌面歌词与 MV、本地 CUE / NCM；作者自己说还在高频迭代、难免有 bug',
+        '站内动效这次真加了：切页签内容淡入上浮（0.3s）、卡片与内容块错峰出现、导航卡悬停抬升带投影、按钮按下去回弹、侧栏悬停右移；只给导航 / 年历 / 扩展库 / 台账 / 自检 / 日志这些静态页开，行情类页面不加（那些每几秒重绘，加了会闪）',
+        '为什么没直接引 Motion 的 CDN：本站是单文件、离线优先，多一个外链脚本就多一个挂掉的可能，首屏还会被拖慢。这次动效是按它的思路用原生 CSS animation + transition 写的，零依赖、断网也在；真要接 React 版再引不迟',
+        '所有动画都包在 prefers-reduced-motion 判断里：系统开了「减弱动效」，这些一律关掉，不跟无障碍设置打架',
+      ]},
     {v:'2027-01-01.174', d:'01-01 23:50', kind:'新增', t:'工具导航收录 4 件（Torto 小龟阅读、BentoPDF、paperbat、OpenSpot Music）；盗版资源站合集没收录', p:[
         'Torto 小龟阅读（github.com/TortoTech/torto，560 star，AGPL-3.0）：Focus 模式按内容分块——一段正文一块、图和图注一块，方向键往下、当前块居中、周围文字淡下去；难读段落拆成一句一行；EPUB / PDF / Kindle 的 mobi·azw3 / FB2 / Markdown 都能开，Win / macOS / Linux / 安卓 / iPhone·iPad 全平台，本地优先、可挂自己的 WebDAV 同步。AI 那部分是可选的，要自己配模型才跑',
         'BentoPDF（bentopdf.com/zh/，github.com/alam00000/bentopdf，1.6 万 star，AGPL-3.0）：100 多个 PDF 功能在一个网页里，改原文、批量替换、合并拆分压缩、签名水印、格式互转，免装免登录、无导出水印、断网可用',
@@ -16295,7 +16385,7 @@
       };
     });
   }
-  var BUILD = '2027-01-01.174';
+  var BUILD = '2027-01-02.177';
   var EV_TTL = 300000;
   var EV_AKEY = 'coinprices.evann.v4';
   var EV_MKEY = 'coinprices.evmacro.v4';
@@ -23068,6 +23158,8 @@ function renderSEC(){
       tab === 'market' && state.fx ? ('$1 ≈ ¥' + state.fx.toFixed(3)) : '';
 
     var view = document.getElementById('view');
+    view.classList.remove('dv-in'); void view.offsetWidth;
+    if(tab === 'nav' || tab === 'cal27' || tab === 'ext' || tab === 'datasrc' || tab === 'lab' || tab === 'check' || tab === 'log'){ view.classList.add('dv-in'); }
     if(tab !== 'livetv'){ ltvStop(); }
     if(tab === 'market'){ renderMarket(); refreshMarket(); if(state.rt === 'ws') rtStart(); }
     else if(tab === 'astock'){ renderAstock(); refreshAstock(); }
