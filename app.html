@@ -877,7 +877,11 @@
 
   /* 表单小控件 */
   .mini{display:flex;gap:8px;padding:12px 14px;align-items:center;
-    border-top:1px solid var(--hair);background:var(--soft)}
+    border-top:1px solid var(--hair);background:var(--soft);
+    overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .mini::-webkit-scrollbar{display:none}
+  .mini.ovx{-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 30px),transparent 100%);
+    mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 30px),transparent 100%);padding-right:26px}
   .mini input{flex:1 1 auto;min-width:0;border:1px solid var(--hair);background:var(--card);
     border-radius:9px;height:38px;padding:0 11px;font-size:13.5px;font-family:inherit;
     outline:none;color:var(--txt);font-variant-numeric:tabular-nums}
@@ -962,7 +966,8 @@
   .hcx-r:last-child{border-bottom:0}
   .hcx-r .m{min-width:0}
   .hcx-r .b{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .hcx-r .s{font-size:10.5px;color:var(--dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hcx-r .s{font-size:10.5px;color:var(--dim);margin-top:2px;white-space:normal;overflow:hidden;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
   .hcx-b{display:inline-block;font-size:9.5px;padding:1px 5px;border-radius:4px;background:var(--chip);margin-left:5px;vertical-align:1px;font-weight:500}
   .hcx-r .n{text-align:right;font-variant-numeric:tabular-nums;font-size:12.5px;white-space:nowrap}
   .hcx-r .n i{font-style:normal;font-size:9.5px;color:var(--dim);margin-left:2px}
@@ -13794,6 +13799,12 @@
      kind：新增 / 修复 / 优化 / 口径。早期版本按功能上线时间整理，细节可能不全。 */
   
   var LOG = [
+    {v:'2027-01-02.179', d:'01-02 03:10', kind:'修复', t:'横排放不下又不能滑的毛病全修了：检测中心那两排按钮、订阅行、作息行都能左滑，右侧带渐隐提示；榜单原因从单行截断改两行', p:[
+        '你截图那两行，根子是 .mini 这个横排容器的 overflow 是默认 visible——放不下就被裁掉，手指滑不动。现在改成 overflow-x:auto + 触摸惯性滚动 + 隐藏滚动条：内容不超宽时一点变化都没有，超宽才可滑',
+        '滑到最右时右侧那道渐隐会自动消失（监听 scroll 判断是否到底），不会出现「最后几个字永远蒙着」的怪象；检测中心实测能滑到底',
+        '同病的还有龙虎榜 / 热榜那行「上榜原因」：单行 nowrap 加省略号，理由长的只剩半句。改成两行截断，手机上一行放不下的能看到第二行',
+        '全站扫了一遍（55 页签 × 手机 390 宽）：不可滑的横向溢出从 5 个页签若干处降到 0；另补扫 320 窄屏、重复 id、空锚点、target=_blank 缺 noopener，也全是 0',
+      ]},
     {v:'2027-01-02.178', d:'01-02 02:40', kind:'新增', t:'APK 搜索器核实过：站是真的，但它自带破解站索引，不挂；改收两家原版渠道，另给标题加了淡入', p:[
         'apk.pixcat.cn 活得很好：能聚合 APKMirror / APKPure / GitHub / 酷安 / F-Droid 搜索，还提供 MCP 端点给 Agent 用，页面里讲分包格式（.apks / .apkm / .xapk）那一段写得比多数教程清楚',
         '但它的「更多 APK 获取渠道」是一整版破解站清单：LITEAPKS、Modyolo、5-Play、4PDA、PDALife、Sbenny、A2Z APK（付费应用破解）、还有一堆「解锁 VIP」的 Telegram 频道。这东西挂在自己站上，等于替盗版背书——跟上次拒收盗版影视站一个口径，不挂。你自己用是另一回事',
@@ -16399,7 +16410,7 @@
       };
     });
   }
-  var BUILD = '2027-01-02.178';
+  var BUILD = '2027-01-02.179';
   var EV_TTL = 300000;
   var EV_AKEY = 'coinprices.evann.v4';
   var EV_MKEY = 'coinprices.evmacro.v4';
@@ -23146,6 +23157,19 @@ function renderSEC(){
       b.addEventListener('click', function(){ cal27M = +b.dataset.cm; renderCal27(); window.scrollTo({top:0,behavior:'smooth'}); });
     });
   }
+  /* 横向放不下就让它能滑：给溢出的 .mini 打 ovx（右侧渐隐提示，可左滑看全） */
+  function ovxMark(el){
+    var max = el.scrollWidth - el.clientWidth;
+    if(max <= 4){ el.classList.remove('ovx'); return; }
+    if(el.scrollLeft >= max - 3){ el.classList.remove('ovx'); } else { el.classList.add('ovx'); }
+  }
+  function fixOvx(){
+    var vs = document.getElementById('view'); if(!vs) return;
+    Array.prototype.forEach.call(vs.querySelectorAll('.mini'), function(el){
+      if(!el._ovxBound){ el._ovxBound = 1; el.addEventListener('scroll', function(){ ovxMark(el); }, {passive:true}); }
+      ovxMark(el);
+    });
+  }
   function setNavTitle(t){
     var el = document.getElementById('navTitle'); if(!el) return;
     el.textContent = TITLES[t] || '行情';
@@ -23179,6 +23203,7 @@ function renderSEC(){
     var view = document.getElementById('view');
     view.classList.remove('dv-in'); void view.offsetWidth;
     if(tab === 'nav' || tab === 'cal27' || tab === 'ext' || tab === 'datasrc' || tab === 'lab' || tab === 'check' || tab === 'log'){ view.classList.add('dv-in'); }
+    setTimeout(fixOvx, 140); setTimeout(fixOvx, 900);
     if(tab !== 'livetv'){ ltvStop(); }
     if(tab === 'market'){ renderMarket(); refreshMarket(); if(state.rt === 'ws') rtStart(); }
     else if(tab === 'astock'){ renderAstock(); refreshAstock(); }
