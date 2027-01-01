@@ -257,6 +257,12 @@
 
   /* ===== 四栏数据（仪表盘式，四格都能点进详情页） ===== */
   .stat4{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:8px 0 16px}
+  .stat4 .n,.stat4 .t,.ds-row .t b,.ds-row .t{overflow-wrap:anywhere;word-break:break-word}
+  #view h1,#view h2,#view .ttl{overflow-wrap:anywhere}
+  .ds-row .t,.ds-row .t b{white-space:normal !important;overflow-wrap:anywhere !important}
+  .stat4 .s{min-width:0}
+  .stat4 .n{font-size:clamp(19px,5.7vw,24px)}
+  @media (max-width:360px){.stat4 .t{font-size:10.5px}}
   .stat4 .s{position:relative;background:var(--card);border:1px solid var(--line);
     border-radius:13px;padding:11px 12px 12px;cursor:pointer;-webkit-tap-highlight-color:transparent;
     transition:border-color .18s,transform .12s}
@@ -267,7 +273,7 @@
     font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .stat4 .n small{font-size:11px;font-weight:600;color:var(--dim);margin-left:3px;letter-spacing:0}
   .stat4 .t{font-size:11px;color:var(--dim);margin-top:6px;line-height:1.45;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .stat4 .bar{height:4px;border-radius:3px;background:var(--chip);margin-top:9px;overflow:hidden;position:relative}
   .stat4 .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--accent)}
   /* AHR999 刻度条：渐变 + 指针 */
@@ -451,6 +457,8 @@
 
   .l{display:flex;flex-direction:column;gap:5px;min-width:0;flex:0 0 auto}
   .coin{font-size:14.5px;font-weight:750;letter-spacing:.1px;display:flex;align-items:center;gap:6px}
+  .coin{flex-wrap:wrap;min-width:0;overflow-wrap:anywhere}
+  .row .l{min-width:0;flex:1 1 auto;overflow:hidden}
   .pill{font-size:9px;color:var(--dim);background:transparent;border:1px solid var(--line);
     border-radius:3px;padding:1px 4px;font-weight:600;letter-spacing:.4px}
   .cny{font-size:11.5px;color:var(--dim);font-variant-numeric:tabular-nums}
@@ -880,6 +888,12 @@
     border-top:1px solid var(--hair);background:var(--soft);
     overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
   .mini::-webkit-scrollbar{display:none}
+  /* 小屏：按钮排自动折到第二排，长文案不再被裁 */
+  @media (max-width:520px){
+    .mini{flex-wrap:wrap}
+    .mini>button{flex:1 1 100%;padding:0 10px}
+    .mini>input{flex:1 1 100%}
+  }
   .mini.ovx{-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 30px),transparent 100%);
     mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 30px),transparent 100%);padding-right:26px}
   .mini input{flex:1 1 auto;min-width:0;border:1px solid var(--hair);background:var(--card);
@@ -1348,6 +1362,18 @@
   .cm-btn:active, .side-item:active, .btn-primary:active, .btn-ghost:active, .navcard:active{transform:scale(.985);transition-duration:.06s}
   @media (prefers-reduced-motion: reduce){ .cm-btn:active, .side-item:active, .btn-primary:active, .btn-ghost:active, .navcard:active{transform:none} }
   :focus-visible{outline:2px solid color-mix(in srgb, var(--accent) 70%, transparent);outline-offset:2px}
+  /* 推送通道大全：折叠教程 */
+  .chd{margin-top:8px;border:1px solid var(--hair);border-radius:12px;background:var(--card);padding:1px 12px}
+  .chd>summary{cursor:pointer;list-style:none;position:relative;padding:10px 24px 10px 0;font-size:12.5px;
+    font-weight:650;color:var(--txt);line-height:1.55;display:block}
+  .chd>summary b{font-weight:750}
+  .chd>summary::-webkit-details-marker{display:none}
+  .chd>summary::after{content:'＋';position:absolute;right:2px;top:9px;color:var(--dim);font-weight:400;font-size:14px}
+  .chd[open]>summary::after{content:'－'}
+  .chd .smsub{padding-bottom:10px}
+  .nav-refresh{position:relative}
+  .nav-refresh.has-new::after{content:'';position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;
+    background:#e5484d;box-shadow:0 0 0 2px var(--bg)}
 </style>
 </head>
 <body>
@@ -6666,12 +6692,13 @@
      站内默认不再抢着发，免得同一天收到两条 */
   var CDK_KEY = 'cai.cloud.daily';
   var CLOUD_URL = 'https://snowy-snow-e522news-push.24255564.workers.dev';
-  var SRC_OPTS = [['new','新浪'],['wall','见闻'],['east','东财'],['eqn','方程式'],['cls','金十']];
+  var SRC_OPTS = [['new','新浪'],['wall','见闻'],['east','东财'],['eqn','方程式'],['cls','金十'],
+    ['yna','韩联社'],['ynea','韩联社英译'],['ct','CoinTelegraph']];
   function srcList(){
     try{
       var v = JSON.parse(localStorage.getItem('cai.srcList') || 'null');
-      return (Array.isArray(v) && v.length) ? v : ['cls','wall','new'];
-    }catch(e){ return ['cls','wall','new']; }
+      return (Array.isArray(v) && v.length) ? v : ['cls','wall','new','yna'];
+    }catch(e){ return ['cls','wall','new','yna']; }
   }
   function srcListSetLocal(list){
     if(!list || !list.length) return;
@@ -6872,26 +6899,10 @@
         '<button id="pushTest">发条测试</button>' +
       '</div>' +
       '<div class="smsub" style="margin-top:7px;color:var(--dim);line-height:1.7">发消息用的是云端自己那份令牌，跟你在这里填什么无关——这里填不填都不影响你收早报和提醒。</div>' +
-      '<details style="margin-top:9px" open>' +
-        '<summary style="cursor:pointer;color:var(--accent);font-weight:800;font-size:12.5px">公众号「CRYPTO.AI 通知」怎么接上（主力通道）</summary>' +
-        '<div class="smsub" style="margin-top:7px;line-height:1.95">' +
-          '① 这是微信官方的<b>接口测试号</b>：名字和头像由微信随机给，官方没给改的地方，只能在自己微信里「设置备注」换个好认的名字<br>' +
-          '② 只有<b>扫码关注过</b>这个号的微信才收得到，所以名单里现在只有站长一个人<br>' +
-          '③ 想再加一个接收人（比如家里人）：打开 <a href="https://mp.weixin.qq.com/debug/cgi-bin/sandbox?t=sandbox/login" target="_blank" rel="noopener" style="color:var(--accent)">测试号管理页</a> → 站长微信扫码登录 → 让对方的微信扫页面里那个二维码关注 → 右侧用户列表会出现他的 openid → 把 openid 发给站长加进服务端<br>' +
-          '④ 这一步只能站长本人扫码，页面上<b>不放手机号、不放微信号</b>：这是公开站点，留了等于挂给爬虫' +
-        '</div>' +
-        '<div class="smsub" style="margin-top:6px;color:var(--dim);line-height:1.8">嫌名字难看就在微信里：进会话 → 右上角「…」→ 设置备注 → 改成「CRYPTO.AI 通知」，再点「设为星标」，列表里就显示你改的名字，也不会被折叠。</div>' +
-      '</details>' +
-      '<details style="margin-top:9px">' +
-        '<summary style="cursor:pointer;color:var(--accent);font-weight:800;font-size:12.5px">兜底通道（息知）怎么开通（40 秒）</summary>' +
-        '<div class="smsub" style="margin-top:7px;line-height:1.95">' +
-          '① 打开 <a href="https://xz.qqoq.net" target="_blank" rel="noopener" style="color:var(--accent)">xz.qqoq.net</a>，微信扫码登录（不要钱、不用实名）<br>' +
-          '② 登录后在页面上找「单点推送」那行 32 位令牌，复制<br>' +
-          '③ 回微信搜并关注公众号「息知」——不关注收不到消息<br>' +
-          '④ 把令牌粘进上面输入框 → 保存 → 点「发条测试」，微信响了就是通了' +
-        '</div>' +
-        '<div class="smsub" style="margin-top:6px;color:var(--dim);line-height:1.8">令牌只存在你这台手机的浏览器里，跟着你自己的账号云同步；换手机登录同一个账号会自动带回来，别人登他自己的账号看到的是空白。页面源码里也不会有。</div>' +
-      '</details>' +
+      '<div class="smsub" style="margin-top:8px;color:var(--dim);line-height:1.8">通道怎么接、WxPusher 怎么装、哪条是主力哪条是兜底，统一放在页面最下面的<b style="color:var(--txt)">「推送通道大全」</b>：① 微信 → ② 息知 → ③ WxPusher → ④ 站内留档，点标题才展开，不占地方。</div>' +
+      '<div class="mini" style="margin-top:6px"><button class="linkbtn" type="button" onclick="var e=document.getElementById(\'pushChannels\');if(e)e.scrollIntoView({behavior:\'smooth\',block:\'start\'});">跳到通道教程 ↓</button></div>' +
+
+      
       '<div class="smsub" id="pushMsg" style="margin-top:7px">' + tipHtml + '</div>' +
 
       '<div class="smsub" style="margin:12px 0 0;padding-top:9px;border-top:1px solid var(--hair)"><b style="color:var(--txt)">推什么</b></div>' +
@@ -6976,8 +6987,30 @@
         '<button id="dealPushNow">让云端推一遍</button>' +
         '<button id="klToggle">' + (on ? '停止巡检' : '开始巡检') + '</button>' +
       '</div>' +
-      '<div class="smsub">价格提醒、连阳连阴、关键词订阅、S 级福利、个股大盘价都在云端跑，页面关着也推；站内自定义监测（指定价、均线、RSI、股票价、关键词、公告、X、RSS）改完立刻同步云端，同样关页面照跑，网页现在只是控制台。</div>' +
+'<div class="smsub">价格提醒、连阳连阴、关键词订阅、S 级福利、个股大盘价都在云端跑，页面关着也推；站内自定义监测（指定价、均线、RSI、股票价、关键词、公告、X、RSS）改完立刻同步云端，同样关页面照跑，网页现在只是控制台。</div>' +
     '</div>';
+  }
+  /* 推送通道大全：统一放在推送中心最底部，①→④ 按顺序，默认全收起 */
+  function pushChansHtml(){
+    return '<div id="pushChannels" style="margin-top:16px;padding-top:12px;border-top:1px solid var(--hair)">' +
+      '<div class="fname" style="margin-bottom:2px">推送通道大全 · 从主力到兜底，按顺序看</div>' +
+      '<div class="smsub" style="margin-bottom:4px">四条是替代关系，不是叠加：收到主力就不用管后面。点标题展开教程，默认收起。</div>' +
+      '<details class="chd"><summary><b>① 微信「CRYPTO.AI 通知」</b> · 主力 · 无限条数 · 点开看怎么接</summary>' +
+      '<div class="smsub" style="line-height:1.95">走的是微信官方接口测试号，消息直接落在微信会话里，不装任何 App、没有条数限制。<br>' +
+      '怎么接：① 微信扫测试号管理页里的二维码关注（只有关注过的微信才收得到）② 管理页右侧「用户列表」会出现你的 openid ③ 把 openid 给站长加进服务端就通了。<br>' +
+      '<b style="color:var(--txt)">短板说清楚：</b>测试号没开放模板接口，正文被压到 26 字左右，只看得到摘要；名字头像由微信随机给，只能在自己微信里设备注。<br>' +
+      '<a href="https://mp.weixin.qq.com/debug/cgi-bin/sandbox?t=sandbox/login" target="_blank" rel="noopener" style="color:var(--accent)">打开测试号管理页 →</a></div></details>' +
+      '<details class="chd"><summary><b>② 息知</b> · 免费备选 · 进微信「息知」公众号 · 点开看怎么接</summary>' +
+      '<div class="smsub" style="line-height:1.95">微信里关注「息知」公众号就能收，免费、条数不限，正文长度也够。<br>' +
+      '怎么接：① 微信打开 xz.qqoq.net 扫码登录 ② 关注它的公众号 ③ 复制 32 位令牌 ④ 粘进上面「推送令牌」框保存 → 点「发条测试」。</div></details>' +
+      '<details class="chd"><summary><b>③ WxPusher</b> · 兜底 · 只进 App 不进微信 · 点开看怎么装、UID 在哪</summary>' +
+      '<div class="smsub" style="line-height:1.95">第三方推送服务，消息进 WxPusher App，不走微信；只在①和②都收不到时兜底。<br>' +
+      '怎么接：① 装 App（官网「下载」页，安卓 / iOS 都有）② 微信扫码登录，跟站长同一个账号 ③ App「我的」页记下自己的 UID ④ 把 UID 给站长，或在上面令牌框填 SPT ⑤ 服务端发条测试，App 响了就通。<br>' +
+      '<b style="color:var(--txt)">卸载了怎么办：</b>卸载只是手机收不到，服务端照发；重装登录同一账号自动恢复，不用改代码。<br>' +
+      '<a href="https://wxpusher.zjiecode.com/download/" target="_blank" rel="noopener" style="color:var(--accent)">下载页 →</a>　<a href="https://wxpusher.zjiecode.com/admin/" target="_blank" rel="noopener" style="color:var(--accent)">后台 →</a>　<a href="https://wxpusher.zjiecode.com/docs/" target="_blank" rel="noopener" style="color:var(--accent)">文档 →</a></div></details>' +
+      '<details class="chd"><summary><b>④ 站内记录</b> · 不推手机，只在本页留档 · 点开看怎么用</summary>' +
+      '<div class="smsub" style="line-height:1.95">所有推送都会在上面「推送记录」留一条（最多 6 条），点「重发」能再发一次。手机没收到时先看这里：是「没发」还是「发了没到」，一眼分清是站的问题还是通道的问题。</div></details>' +
+      '</div>';
   }
   function klOn(){ try{ return localStorage.getItem(KL_ON) === '1'; }catch(e){ return false; } }
   function klSet(v){ try{ localStorage.setItem(KL_ON, v ? '1' : '0'); }catch(e){} }
@@ -7127,7 +7160,7 @@
     top:   { n: '涨跌幅榜',        ic: '🏁', g: '价格', d: '某个币冲上涨幅榜 / 跌幅榜前 N' },
     chg:   { n: '周期涨跌幅',      ic: '⏱️', g: '价格', d: '本根 15m / 1h / 4h / 1d K 线内涨跌 X%' },
     spike: { n: '急涨急跌（插针）', ic: '⚡', g: '价格', d: 'N 分钟内暴拉或砸 X%' },
-    candle:{ n: '连阳 / 连阴',     ic: '🕯️', g: '技术', d: '连续 N 根同向 K 线，可加累计幅度' },
+    candle:{ n: '连阳 / 连阴',     ic: '🕯️', g: '技术', d: '连续 ≥N 根同向 K 线就推（默认 3 根，连到 6 根 7 根也照推），可加累计幅度' },
     ma:    { n: '均线穿越',        ic: '📐', g: '技术', d: '价格上穿 / 下穿 MA，周期和均线自己定' },
     rsi:   { n: 'RSI 超买超卖',   ic: '🌡️', g: '技术', d: 'RSI 上穿 70 或下穿 30' },
     brk:   { n: '突破 N 周期高低', ic: '🚀', g: '技术', d: '创 N 根内新高 / 新低' },
@@ -7328,7 +7361,7 @@
       if(s.t === 'candle'){
         var pr4 = monPair(p.sym), tf1 = p.tf || '4h';
         if(!pr4) return Promise.resolve(monOut(false, '', '', '币种没填'));
-        var need4 = Math.abs(+p.v || 0), nb = Math.max(2, Math.min(12, +p.n || 4));
+        var need4 = Math.abs(+p.v || 0), nb = Math.max(2, Math.min(12, +p.n || 3));
         return monK(pr4, tf1, nb + 8).then(function(a){
           var done = a.filter(function(k){ return String(k[7]) === 'true'; });
           if(done.length < 2) return monOut(false, '', '', 'K 线还不够');
@@ -7340,7 +7373,7 @@
           var dirOk = p.dir === 'any' ? true : (p.dir === 'down' ? !dir : dir);
           var hit = dirOk && n >= nb && Math.abs(pct) >= need4;
           return monOut(hit, 'c:' + tf1 + ':' + lastK[0],
-            '🛰️ ' + pr4.replace('_', '-') + ' ' + tf1 + ' 已连续收' + (dir ? '阳' : '阴') + ' ' + n + ' 根\n累计 ' + monPctTxt(pct) + '\n最新收盘 ' + fmtUsd(+lastK[2]),
+            '🛰️ ' + pr4.replace('_', '-') + ' ' + tf1 + ' 已连续收' + (dir ? '阳' : '阴') + ' ' + n + ' 根（触发线 ≥' + nb + '）\n累计 ' + monPctTxt(pct) + '\n最新收盘 ' + fmtUsd(+lastK[2]),
             '连' + (dir ? '阳' : '阴') + ' ' + n + ' 根 · ' + monPctTxt(pct));
         });
       }
@@ -7497,7 +7530,7 @@
     if(s.t === 'pct24') return sym + ' 24h ' + (p.dir === 'down' ? '跌 ' : '涨 ') + '≥' + p.v + '%';
     if(s.t === 'chg') return sym + ' ' + (p.tf || '15m') + ' 本根' + (p.dir === 'down' ? '跌 ' : '涨 ') + '≥' + p.v + '%';
     if(s.t === 'spike') return sym + ' ' + (p.min || 5) + ' 分钟' + (p.dir === 'down' ? '急跌 ' : '急涨 ') + '≥' + p.v + '%';
-    if(s.t === 'candle') return sym + ' ' + (p.tf || '4h') + ' 连' + (p.dir === 'down' ? '阴 ' : (p.dir === 'up' ? '阳 ' : '阳/阴 ')) + (p.n || 4) + ' 根' + (+p.v ? '（累计≥' + p.v + '%）' : '');
+    if(s.t === 'candle') return sym + ' ' + (p.tf || '4h') + ' 连' + (p.dir === 'down' ? '阴 ' : (p.dir === 'up' ? '阳 ' : '阳/阴 ')) + '≥' + (p.n || 3) + ' 根' + (+p.v ? '（累计≥' + p.v + '%）' : '');
     if(s.t === 'rsi') return sym + ' ' + (p.tf || '4h') + ' RSI' + (p.n || 14) + (p.dir === 'down' ? ' 下穿 30' : ' 上穿 70');
     if(s.t === 'brk') return sym + ' ' + (p.tf || '1d') + ' 创 ' + (p.n || 20) + ' 根内' + (p.dir === 'down' ? '新低' : '新高');
     if(s.t === 'top') return sym + ' ' + (p.dir === 'down' ? '跌幅榜' : '涨幅榜') + '前 ' + (p.n || 20);
@@ -7558,7 +7591,7 @@
     } else if(t === 'candle'){
       h = monField('币种', monCoinInput()) + monField('周期', monTfSel('4h')) +
           monField('方向', '<select id="mf-dir"><option value="up">连续收阳</option><option value="down">连续收阴</option><option value="any">阳阴都算</option></select>') +
-          monField('连几根', '<input id="mf-n" inputmode="numeric" value="4">') +
+          monField('连几根（≥ 就推）', '<input id="mf-n" inputmode="numeric" value="3">') +
           monField('累计幅度（% 可不填）', '<input id="mf-v" inputmode="decimal" placeholder="0">') +
           monField('冷却（分钟）', '<input id="mf-cd" inputmode="numeric" value="30">');
     } else if(t === 'ma'){
@@ -7626,6 +7659,10 @@
     var T = MON_T[s.t] || { ic: '•', n: s.t };
     var sub = monTitle(s) === '' ? '' : '';
     var info = s.info || '';
+    if(s.t === 'candle' && info){
+      var nb2 = Math.max(2, Math.min(20, +((s.p && s.p.n) || 3)));
+      info = '上次判定 ' + info + '　触发线 ≥' + nb2 + ' 根（够了或超过才推）';
+    }
     var last = s.last ? ('上次触发 ' + monAgo(s.last)) : '还没触发过';
     return '<div class="mn-row" data-mrow="' + s.id + '">' +
       '<div class="mn-ic">' + T.ic + '</div>' +
@@ -7711,6 +7748,7 @@
       '每 2 分钟跑一遍，命中就推微信 —— 页面关掉、手机锁屏照跑。' +
       '价格 / 涨跌幅 / 榜单 / 周期涨跌 / 插针 / 连阳连阴 / 均线 / RSI / 突破高低 / 个股大盘价 / 关键词 / 交易所公告 / X 账号 / RSS 全都在云上。' +
       '同一条件触发后按「冷却」压住，不会一分钟一条。</div>';
+    html += pushChansHtml();
     view.innerHTML = html;
     bindMon();
     alertsPartBind(view);
@@ -13799,6 +13837,14 @@
      kind：新增 / 修复 / 优化 / 口径。早期版本按功能上线时间整理，细节可能不全。 */
   
   var LOG = [
+    {v:'2027-01-02.180', d:'01-02 05:40', kind:'改进', t:'推送通道教程统一挪到推送中心最底部，四条按 ①→④ 排、默认收起；连阳连阴改成「触发线 ≥N 根」写法；接入韩联社中文/英文与 CoinTelegraph 三个外文源，外文自动翻中文并标「🌐 译｜」', p:[
+        '你说「WxPusher 没有教程」——其实有，问题是教程散在三处：上方一个微信说明、一个息知说明，教程本体在下面。现在上方只留一行指路加一个「跳到通道教程 ↓」按钮，本体统一放到推送中心最底部，标题写得一眼能认出',
+        '底部做成 4 条折叠：① 微信通知（主力）② 息知（免费备选）③ WxPusher（兜底）④ 站内记录。默认全部收起，点标题才展开；每条都写了「怎么接」的步骤，WxPusher 那条还写了卸载后重装怎么自动恢复，附下载页/后台/文档三个链接',
+        '「连阳/连阴」原来显示「连阴 1 根」，看着像触发条件只要 1 根。判断本来就是 ≥N 才推（代码是 n>=N），问题只在卡片文案。现在写成「上次判定 · 触发线 ≥3 根（够了或超过才推）」，跟价格那条的 ≥ 一个写法',
+        '外文新闻翻译：Worker 端加了韩联社中文、韩联社英文、CoinTelegraph 三个源；英文条目先过一遍翻译再判中文关键词，翻成功的正文前面挂「🌐 译｜」，一眼能看出这是译过来的，不是原文',
+        '小屏那两排按钮改成自动折到第二排（≤520px 时按钮占整行），比横滑更直接——不用猜右边还有没有东西。宽屏仍保留横滑兜底',
+        '顺手扫掉几处「看不全」：影视热榜长标题原先一行 flex 不换行被裁 60px，现在允许换行；数据源那一串 Coinbase / Kraken / OKX 长英文会断行；首页四个统计块的说明从单行省略改成最多两行',
+      ]},
     {v:'2027-01-02.179', d:'01-02 03:10', kind:'修复', t:'横排放不下又不能滑的毛病全修了：检测中心那两排按钮、订阅行、作息行都能左滑，右侧带渐隐提示；榜单原因从单行截断改两行', p:[
         '你截图那两行，根子是 .mini 这个横排容器的 overflow 是默认 visible——放不下就被裁掉，手指滑不动。现在改成 overflow-x:auto + 触摸惯性滚动 + 隐藏滚动条：内容不超宽时一点变化都没有，超宽才可滑',
         '滑到最右时右侧那道渐隐会自动消失（监听 scroll 判断是否到底），不会出现「最后几个字永远蒙着」的怪象；检测中心实测能滑到底',
@@ -16410,7 +16456,7 @@
       };
     });
   }
-  var BUILD = '2027-01-02.179';
+  var BUILD = '2027-01-02.180';
   var EV_TTL = 300000;
   var EV_AKEY = 'coinprices.evann.v4';
   var EV_MKEY = 'coinprices.evmacro.v4';
@@ -24079,6 +24125,24 @@ function renderSEC(){
     }
   });
   document.getElementById('refreshBtn').addEventListener('click', refreshCurrent);
+  /* 版本检测：页面是打开那一刻的快照，服务端换了文件也不会自动变；这里只在“线上已更新”时点亮右上角刷新按钮 */
+  function chkVer(){
+    try{
+      fetch('/version.json?t=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.json(); }).then(function(j){
+        if(!j || !j.v || j.v === BUILD) return;
+        var b = document.getElementById('refreshBtn');
+        if(b){ b.classList.add('has-new'); b.title = '线上已更新到 ' + j.v + '，点一下换成新版'; }
+        if(!window.__verTip){ window.__verTip = 1; try{ toast('线上已更新到 ' + j.v + '，点右上角刷新按钮换新版'); }catch(e){} }
+        window.__newVer = j.v;
+      }).catch(function(){});
+    }catch(e){}
+  }
+  setTimeout(chkVer, 1800); setInterval(chkVer, 600000);
+  document.addEventListener('click', function(e){
+    var b = e.target && e.target.closest ? e.target.closest('#refreshBtn') : null;
+    if(b && b.classList.contains('has-new')){ e.stopPropagation(); e.preventDefault(); location.reload(); }
+  }, true);
+
   document.getElementById('alertX').addEventListener('click', function(){
     document.getElementById('alertBar').classList.remove('on');
     if(alertTimer) clearTimeout(alertTimer);
