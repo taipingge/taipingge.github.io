@@ -12694,6 +12694,7 @@
     /* —— 阅读 · 学术 · 影音 —— */
     { g:'阅读 · 学术 · 影音', n:'101Movies · 开源影视站', d:'Cloudflare Pages 上跑的影视站：TMDB 搜索 + 热门榜单 + 在线播放，无弹窗，能滤 HLS 里的广告插播，手机/电脑/电视遥控都能用', x:'github.com · AGPL-3.0', u:'https://101movies.cc' },
     { g:'阅读 · 学术 · 影音', n:'TVAPP · Android TV 应用仓库', d:'电视盒子软件库：TVBox / 影视仓 / FongMi / OK影视 / 直播 / K歌 / B站三方端，连 TVBox 接口源、直播源、多仓配置一起收', x:'github.com · 电视盒子', u:'https://github.com/youhunwl/TVAPP' },
+    { g:'阅读 · 学术 · 影音', n:'艾先生软件商店 · 电视盒子软件导航', d:'电视/盒子软件、电脑工具、直播源与影视接口集中整理，另有免装工具箱（网页快传、全球电台 5 万多个、电脑投屏、BGM 生成）；只做导航不存影视资源，部分「网站推荐」要关注公众号取 VIP 码', x:'aixiansheng.top', u:'https://aixiansheng.top/' },
     { g:'阅读 · 学术 · 影音', n:'FFEE 知识分享社', d:'个人知识站：AI 工具、影视资源、电子书、游戏、模板；工具导航顶部已接站内直搜', x:'keep365.top · 站内可搜', u:'https://keep365.top/' },
     { g:'阅读 · 学术 · 影音', n:'Internet Archive', d:'旧网页、老书、软件、历史档案，时光机在这', x:'archive.org', u:'https://archive.org/' },
     { g:'阅读 · 学术 · 影音', n:'Project Gutenberg', d:'7 万多本经典书免费下，公版无版权问题', x:'gutenberg.org', u:'https://www.gutenberg.org/' },
@@ -13710,6 +13711,12 @@
      kind：新增 / 修复 / 优化 / 口径。早期版本按功能上线时间整理，细节可能不全。 */
   
   var LOG = [
+    {v:'2027-01-01.172', d:'01-01 09:40', kind:'新增', t:'工具导航收录艾先生软件商店（aixiansheng.top）：电视盒子软件 + 网页工具箱 + 影视接口/直播源导航', p:[
+        '你说要收藏的那个站，实测 https://aixiansheng.top 200 能开，有 sitemap.xml（/sites.html、/tools.html、/kuaichuan、/cast、/radio.html、/bgm.html、/xianmian.html 都在），标题是「免费电视软件、电脑软件与AI工具下载」，不是空壳页；www 前缀反而 503，所以只放不带 www 的地址',
+        '它真正好用的是工具箱那几个免装网页工具：网页快传（点对点不经过服务器）、全球电台（5 万多个台，数据来自开源 Radio Browser）、电脑投屏（浏览器直接投屏到电视，带声音）、BGM 生成（19 种氛围，本地导出 WAV/MP3/MIDI）',
+        '照实说短板：主站的软件列表是 JS 动态加载的，网站导航页当前显示「暂时还没有收录网站」；部分网站推荐要关注公众号拿 4 位 VIP 码才能看，不是纯免费无门槛；站里直播源/影视接口属于第三方整理，用它就跟站内其它源一样，播放不出就换',
+        '放在工具导航「阅读 · 学术 · 影音」组、紧跟 TVAPP 那张卡；没做站内嵌、没接它的接口，纯外链导航，跟 Collect-IPTV / LenoMusic 一样只收录不聚合'
+      ]},
     {v:'2027-01-01.171', d:'01-01 05:00', kind:'修复', t:'修复备份包里的源台账是旧版（18:09 打包、台账 18:12 才更新），重打包重发', p:[
         '站点自检全绿：54 个页签在 390x844 与 1440x900 两种视口逐个点开，无白屏、无横向溢出、无 JS 报错、页签全在',
         '站内自建接口全通：/api/ffee 66 条、/api/mv 与 /api/hls 取真实播放源都能出 #EXTM3U、/backup 200、/download/CRYPTO.AI.apk 200 且字节数与仓库一致、version.json 与 BUILD 一致',
@@ -16268,7 +16275,7 @@
       };
     });
   }
-  var BUILD = '2027-01-01.171';
+  var BUILD = '2027-01-01.172';
   var EV_TTL = 300000;
   var EV_AKEY = 'coinprices.evann.v4';
   var EV_MKEY = 'coinprices.evmacro.v4';
