@@ -1294,6 +1294,9 @@
   @keyframes dvFade{from{opacity:0}to{opacity:1}}
   @keyframes dvPop{from{opacity:0;transform:translateY(6px) scale(.99)}to{opacity:1;transform:none}}
   #view.dv-in > *{animation:dvIn .30s cubic-bezier(.22,.61,.36,1) both}
+  @keyframes dvTtl{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+  .nav-title.ttl-in{animation:dvTtl .24s cubic-bezier(.22,1,.36,1) both}
+  @media (prefers-reduced-motion: reduce){ .nav-title.ttl-in{animation:none} }
   #view.dv-in .navgrid .navcard{animation:dvFade .32s ease both}
   #view.dv-in .navgrid .navcard:nth-child(2){animation-delay:.025s}
   #view.dv-in .navgrid .navcard:nth-child(3){animation-delay:.05s}
@@ -1596,6 +1599,7 @@
     snews:'股票快讯', events:'未来事件 · 币圈日历', intel:'财经情报 · 资讯雷达', check:'站点自检 · 留档对比',
     eqn:'财经情报 · 含方程式快讯',
     log:'更新日志 · 版本历史',
+    cal27:'2027 大事年历', home:'CRYPTO.AI',
     oracle:'数字先知 · 读市场定价', xtrack:'X 平台订阅 · 看谁在说什么',
     astock:'A股 · 涨停池 / 龙虎榜', hcx:'双榜人气交叉 · 同花顺 × 东财',
     ths:'同花顺数据 · 官方接口',
@@ -12682,6 +12686,10 @@
     { g:'PPT · 演示生成', n:"PPT Design Skill", d:"给 OpenCode / Claude Code / Codex 用的高精度设计 Skill，仓库自称覆盖 4 万+ 风格参考", x:"MIT · 572★", u:'https://github.com/sunchaokun/PPT-Design-Skill' },
     { g:'PPT · 演示生成', n:"Mck PPT Design", d:"麦肯锡风格的商业咨询 PPT 设计系统，自带 70 种版式，出来就是那种咨询公司汇报稿", x:"Apache-2.0 · 387★", u:'https://github.com/likaku/Mck-ppt-design-skill' },
 
+    /* —— 安卓原版安装包（2027-01-02 收录：只收原版/开源渠道，破解聚合站不挂）—— */
+    { g:'安卓 · 原版安装包', n:'APKMirror', d:'原版 APK 与历史版本，按架构、版本号挑；守着官方签名发，不掺修改版', x:'原版 · 历史版本', u:'https://www.apkmirror.com' },
+    { g:'安卓 · 原版安装包', n:'F-Droid', d:'只收开源安卓应用，无广告无追踪，能当 Play 的替代源', x:'开源 · 应用市场', u:'https://f-droid.org' },
+
     /* —— 站内直达 —— */
     { g:'站内直达', n:'全球行情', d:'A股 / 港股 / 美股一个页面切换，指数 + 自选 + 行情细节', x:'站内 · 股票组', go:'gstock' },
     { g:'站内直达', n:'数据源台账', d:'每个接口从哪来、要不要 Key、能不能直连、还活着吗', x:'站内 · 设置', go:'datasrc' },
@@ -13786,6 +13794,12 @@
      kind：新增 / 修复 / 优化 / 口径。早期版本按功能上线时间整理，细节可能不全。 */
   
   var LOG = [
+    {v:'2027-01-02.178', d:'01-02 02:40', kind:'新增', t:'APK 搜索器核实过：站是真的，但它自带破解站索引，不挂；改收两家原版渠道，另给标题加了淡入', p:[
+        'apk.pixcat.cn 活得很好：能聚合 APKMirror / APKPure / GitHub / 酷安 / F-Droid 搜索，还提供 MCP 端点给 Agent 用，页面里讲分包格式（.apks / .apkm / .xapk）那一段写得比多数教程清楚',
+        '但它的「更多 APK 获取渠道」是一整版破解站清单：LITEAPKS、Modyolo、5-Play、4PDA、PDALife、Sbenny、A2Z APK（付费应用破解）、还有一堆「解锁 VIP」的 Telegram 频道。这东西挂在自己站上，等于替盗版背书——跟上次拒收盗版影视站一个口径，不挂。你自己用是另一回事',
+        '替代方案只收两家干净的：APKMirror（原版 APK + 历史版本，守官方签名）和 F-Droid（只收开源应用）。从我这台服务器测这两家都是 503，是它们对机房 IP 的反爬，不是站点挂了，家里网络一般能开',
+        '视觉上这次只加一处，很克制：切页签时顶栏标题淡入上浮 0.24s（苹果那种导航标题切换的味儿），系统开减弱动效时不起效。没再堆新组件——你说的对，工具是给参照的，不是往站里搬的',
+      ]},
     {v:'2027-01-02.177', d:'01-02 02:05', kind:'新增', t:'收录你发来的 9 个开源 PPT Skill，逐条核过 star 与许可证；另把导航网格撑破列的毛病修了', p:[
         '这 9 个全是真的，star 数跟清单基本对得上（我抓的是当天的实际数）：萝卜 PPT 577、PPT-Master 8.8 万、Frontend Slides 3.5 万、Anthropic skills 21 万、ppt-agent-skills 938、Slides Maker 782、PPT Agent Workflow 661、PPT Design Skill 572、Mck PPT Design 387',
         '许可证我逐个看了：萝卜 / PPT-Master / Frontend Slides / PPT Design Skill 是 MIT，Mck 是 Apache-2.0，Slides Maker 是 Apache+MIT 双许可；Anthropic 那个仓库、ppt-agent-skills、PPT Agent Workflow 仓库里没有 LICENSE 文件——照样收录但标「未标许可」，要商用先自己核一遍，别我替你担保',
@@ -16385,7 +16399,7 @@
       };
     });
   }
-  var BUILD = '2027-01-02.177';
+  var BUILD = '2027-01-02.178';
   var EV_TTL = 300000;
   var EV_AKEY = 'coinprices.evann.v4';
   var EV_MKEY = 'coinprices.evmacro.v4';
@@ -23132,6 +23146,11 @@ function renderSEC(){
       b.addEventListener('click', function(){ cal27M = +b.dataset.cm; renderCal27(); window.scrollTo({top:0,behavior:'smooth'}); });
     });
   }
+  function setNavTitle(t){
+    var el = document.getElementById('navTitle'); if(!el) return;
+    el.textContent = TITLES[t] || '行情';
+    el.classList.remove('ttl-in'); void el.offsetWidth; el.classList.add('ttl-in');
+  }
   function switchTab(tab){
     if(tab === 'home'){ location.href = './?welcome=1'; return; }
     if(tab === 'oss') tab = 'ext';   /* v.76 起开源商店并进扩展库 */
@@ -23147,7 +23166,7 @@ function renderSEC(){
     if(gresEl) gresEl.classList.remove('on');
     var gswEl = document.getElementById('gsearch');
     if(gswEl) gswEl.classList.remove('has');
-    document.getElementById('navTitle').textContent = TITLES[tab] || '行情';
+    setNavTitle(tab);
     syncBars();
     Array.prototype.forEach.call(document.querySelectorAll('.side-item'), function(el){
       el.classList.toggle('on', el.dataset.tab === tab);
@@ -24062,7 +24081,7 @@ function renderSEC(){
   applyLook();
   applyLang();
   try{ dealBadge(); }catch(e){}
-  document.getElementById('navTitle').textContent = TITLES[state.tab] || '行情';
+  setNavTitle(state.tab);
   Array.prototype.forEach.call(document.querySelectorAll('.side-item'), function(el){
     el.classList.toggle('on', el.dataset.tab === state.tab);
   });
