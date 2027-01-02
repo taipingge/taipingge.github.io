@@ -149,7 +149,7 @@
   .navcard:active{background:var(--chip)}
   .navcard .nn{font-size:13px;font-weight:700;color:var(--txt);display:flex;align-items:center;gap:6px}
   .navcard .nd{font-size:11px;color:var(--dim);line-height:1.6;margin-top:5px}
-  .navcard .nx{font-size:10px;color:var(--accent);margin-top:6px;font-weight:600}
+  .navcard .nx{font-size:10px;color:var(--txt2);margin-top:6px;font-weight:600}
   .navcard:last-child:nth-child(odd){grid-column:1/-1}
   .xcmd{display:flex;flex-direction:column;gap:6px}
   .xcmd-row{display:block;width:100%;text-align:left;background:var(--soft);
@@ -189,7 +189,7 @@
     border:none;font-family:inherit;font-size:13px;font-weight:600;padding:11px 16px;
     border-radius:var(--r);letter-spacing:.1px;
   }
-  .btn-primary{background:var(--accent);color:#fff}
+  .btn-primary{background:var(--on-bg);color:var(--on-txt)}
   .btn-primary:active{opacity:.86}
   .btn-ghost{background:transparent;color:var(--txt2);border:1px solid var(--hair)}
   .btn-ghost:active{background:var(--chip)}
@@ -215,7 +215,7 @@
   .pushbox .btns{display:flex;gap:8px}
   .pushbox .btns button{flex:1;border:none;border-radius:var(--r);height:38px;font-size:12.5px;
     font-weight:700;font-family:inherit}
-  .pb-main{background:var(--accent);color:#fff}
+  .pb-main{background:var(--on-bg);color:var(--on-txt)}
   .pb-ghost{background:var(--card);color:var(--txt2);border:1px solid var(--hair)!important}
   .dchips{display:flex;gap:6px;overflow-x:auto;padding:10px 2px 0}
   .dchips::-webkit-scrollbar{display:none}
@@ -302,7 +302,7 @@
   .ev-m .ti{font-size:12.5px;line-height:1.5;color:var(--txt);
     display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
   .ev-m .me{font-size:10px;color:var(--dim2);margin-top:4px;letter-spacing:.2px}
-  .ev-go{flex:none;font-size:10.5px;color:var(--accent);font-weight:700;margin-top:2px}
+  .ev-go{flex:none;font-size:10.5px;color:var(--txt2);font-weight:700;margin-top:2px}
   /* ===== 财经日历：月历 / 周历 ===== */
   .cal-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:11px}
   .cal-nav{display:flex;align-items:center;gap:7px}
@@ -492,7 +492,11 @@
   html[data-theme="dark"] img{background-color:#1a2228}
   /* 监测中心：分组卡片化，长表单不再是一整片散落的控件 */
   .mon-wrap .card{background:var(--card);border:1px solid var(--hair);border-radius:14px;
-    padding:12px 12px 10px;margin-bottom:10px}
+    padding:12px 12px 10px;margin-bottom:10px;
+    box-shadow:inset 0 .5px 0 rgba(255,255,255,.9), 0 1px 2px rgba(15,32,42,.045)}
+  html[data-theme="dark"] .mon-wrap .card{box-shadow:inset 0 .5px 0 rgba(255,255,255,.055)}
+  .desk-side > div{box-shadow:inset 0 .5px 0 rgba(255,255,255,.9), 0 1px 2px rgba(15,32,42,.045)}
+  html[data-theme="dark"] .desk-side > div{box-shadow:inset 0 .5px 0 rgba(255,255,255,.055)}
   .mon-wrap .card .card{background:transparent;border:none;border-radius:0;padding:0;margin:0}
   .mon-wrap .mn-hd{margin:16px 4px 7px}
   .mon-wrap .mn-tip{margin:2px 4px 14px}
@@ -662,7 +666,7 @@
     color:var(--txt);font-family:inherit;text-transform:uppercase;min-width:0}
   .tabbar input::placeholder{color:var(--dim3);text-transform:none}
   .tabbar .add-btn{flex:0 0 auto;height:40px;padding:0 16px;border:none;border-radius:var(--r);
-    background:var(--accent);color:#fff;font-size:14.5px;font-weight:600;font-family:inherit}
+    background:var(--on-bg);color:var(--on-txt);font-size:14.5px;font-weight:600;font-family:inherit}
   .tabbar .add-btn:active{opacity:.75}
   .tabbar .refresh{flex:0 0 auto;height:40px;width:40px;border:1px solid var(--hair);border-radius:var(--r);
     background:var(--chip);color:var(--txt2);font-size:17px;line-height:1;
@@ -14162,6 +14166,13 @@
      kind：新增 / 修复 / 优化 / 口径。早期版本按功能上线时间整理，细节可能不全。 */
   
   var LOG = [
+    {v:'2027-01-02.189', d:'01-02 16:05', kind:'优化', t:'按 Apple iOS 26 那套设计规范收拾了一遍：主按钮从青蓝换成墨色，卡片加了顶部高光，青蓝不再到处乱用', p:[
+        '起因：拿 stringers 那 300 家品牌设计规范里的 Apple 卡（iOS 26 Liquid Glass，2 万字、带 API 校验）对了一遍，它的核心结论正好戳中本站——「纯白墙 + 一个网页蓝什么都用」放进数据型 App 里会显得扁平、廉价',
+        '改法一：主按钮（刷新行情、添加、推送面板主按钮）从青蓝实心改成墨色实心，夜间自动反相成浅底深字。照的是它的「ink glass」：一个屏幕只留一个深色主行动，而不是满屏饱和色块',
+        '改法二：卡片加 0.5px 顶部高光（inset 白线）+ 极淡投影，内容层和控件层在视觉上分开；夜间高光降到 5% 不刺眼',
+        '改法三：青蓝收敛。号称「去看看」「详情」这类纯装饰文字从青蓝降成次要墨色；青蓝只保留三个语义——标题强调行、可点的链接、选中态/图表流动线',
+        '回归：手机 390×844 与电脑 1440×900，56 个页签全点一遍，横向溢出 0、JS 报错 0'
+      ]},
     {v:'2027-01-02.188', d:'01-02 15:50', kind:'优化', t:'监测中心分组卡片化 + 电脑宽屏改成交易台（左边两列行情，右边涨幅/跌幅速览）', p:[
         '监测中心：盯价提醒、监测引擎、新建监测、我的监测、推送通道、节日祝福这几块，从原来一整片平铺的控件拆成一张张白底圆角卡片，块与块之间留 10px，长表单终于有分组边界了；卡片里嵌卡片会自动去掉重复边框，不叠两层',
         '宽屏（≥1180px）：行情页改成 1440 也能用满的布局——左边主列把 85 项自选铺成两列（滚到底少走一半），右边 302px 一条速览栏常驻：24h 涨幅前 5、跌幅前 5、一行说明，点任意一行直接开那个币的详情',
@@ -16838,7 +16849,7 @@
       };
     });
   }
-  var BUILD = '2027-01-02.188';
+  var BUILD = '2027-01-02.189';
   var EV_TTL = 300000;
   var EV_AKEY = 'coinprices.evann.v4';
   var EV_MKEY = 'coinprices.evmacro.v4';
