@@ -1319,7 +1319,7 @@
   }
 
   /* ===== 动效：缓动 token / 按压反馈 / 玻璃层（借鉴 Bezier Easing、Animate UI、Liquid Glass 的思路，纯 CSS 实现） ===== */
-  :root{ --e-out:cubic-bezier(.22,1,.36,1); --e-spring:cubic-bezier(.34,1.3,.64,1); }
+  :root{ --e-out:cubic-bezier(.22,1,.36,1); --e-spring:cubic-bezier(.34,1.42,.64,1); }
   .sheet{transition:transform .42s var(--e-spring)}
   .side{transition:transform .34s var(--e-out)}
   .navcard,.xcmd-row{transition:transform .16s var(--e-out),background .18s,border-color .18s}
@@ -14347,6 +14347,13 @@
      kind：新增 / 修复 / 优化 / 口径。早期版本按功能上线时间整理，细节可能不全。 */
   
   var LOG = [
+    {v:'2027-01-02.193', d:'01-03 00:20', kind:'优化', t:'按压手感换成物理弹簧：按钮按下即刻收、松手带回弹，可点的列表行补上按压反馈', p:[
+        '起因：看了一眼 d3motion / uxdamini 那两套「AI 动效技能」，核心就一句话——别用万金油过渡，用物理弹簧。本站曲线本来就有四档，但按压几乎没反馈（scale .985），松手也没有回弹感',
+        '改法：弹簧曲线从 1.3 提到 1.42（回弹能感觉到但不甩），时长 280ms；按下瞬间收到 .962，松手按同一条弹簧弹回原位。基态挂 transition 才能让「松手」也带过渡，只在 :active 挂是没有回弹的',
+        '可点的列表行（影视工具、追剧资源库）补了按压底色，比缩放稳，长列表不会抖',
+        '照旧尊重 prefers-reduced-motion：开了减弱动效就全部关掉，改成瞬时',
+        '回归：手机 390×844 与电脑 1440×900，55 个页签全点一遍，横向溢出 0、JS 报错 0'
+      ]},
     {v:'2027-01-02.192', d:'01-02 23:40', kind:'新增', t:'影视页接进一份真源：追剧资源库 137 条（开源清单，每天自动检测），可搜可筛；另收 Afterlight', p:[
         '这次是「能接的就接」：awesome-zhuiju-free 不只是篇文章，仓库里有 resources/resources.json——137 条结构化数据，带分类、评分、权限、风险、检测状态，CC BY 4.0 可收录。站内做了分类筛选 + 关键词搜索 + 分页展开，点开各回各家',
         '数据走自己家的 /api/zj 中转（GitHub raw 国内直连不稳），边缘缓存 6 小时，只透传名字、链接、一句话简介、均分、风险标、检测状态，不代理任何片源',
@@ -17051,7 +17058,7 @@
       };
     });
   }
-  var BUILD = '2027-01-02.192';
+  var BUILD = '2027-01-02.193';
   var EV_TTL = 300000;
   var EV_AKEY = 'coinprices.evann.v4';
   var EV_MKEY = 'coinprices.evmacro.v4';
@@ -24840,6 +24847,18 @@ function renderSEC(){
 .wel-go:active{opacity:.85}
 .wel-tip{margin-top:14px;font-size:12.5px;color:#8797ad;text-align:center;line-height:1.6}
 .wel-tip a{color:#5fb0ff;text-decoration:none}
+  /* ---- 动效统一：按压用物理弹簧，松手回弹；容器转场统一走 out 曲线 ---- */
+  .cm-btn,.sort-btn,.pb-main,.btn-primary{
+    transition:transform .28s var(--e-spring), background .16s var(--e-out),
+               color .16s var(--e-out), border-color .16s var(--e-out), box-shadow .16s var(--e-out);
+  }
+  .cm-btn:active,.sort-btn:active,.pb-main:active,.btn-primary:active{ transform:scale(.962); }
+  .row[data-cgopen]:active,.row[data-zjopen]:active{ background:var(--chip); border-radius:10px; }
+  .chips .sort-btn{ transition:transform .2s var(--e-spring), background .16s var(--e-out), color .16s var(--e-out); }
+  @media (prefers-reduced-motion: reduce){
+    .cm-btn,.sort-btn,.pb-main,.btn-primary,.chips .sort-btn{ transition:none; }
+    .cm-btn:active,.sort-btn:active,.pb-main:active,.btn-primary:active{ transform:none; }
+  }
 </style>
 <div id="welOv" class="wel-ov" hidden>
   <div class="wel-card">
