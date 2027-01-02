@@ -451,7 +451,7 @@
 
   .card{background:transparent;border-radius:0;overflow:hidden;border:none}
   .row{display:flex;align-items:center;justify-content:space-between;
-    padding:14px 2px;position:relative;gap:10px}
+    padding:11px 2px;position:relative;gap:10px}
   .row + .row::before{content:'';position:absolute;left:0;right:0;top:0;height:1px;background:var(--line)}
   .row:active{background:var(--soft)}
 
@@ -461,13 +461,13 @@
   .row .l{min-width:0;flex:1 1 auto;overflow:hidden}
   .pill{font-size:9px;color:var(--dim);background:transparent;border:1px solid var(--line);
     border-radius:3px;padding:1px 4px;font-weight:600;letter-spacing:.4px}
-  .cny{font-size:11.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+  .cny{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
 
   .spark-wrap{flex:1 1 auto;display:flex;align-items:center;justify-content:center;min-width:0;padding:0 2px}
-  .spark{width:100%;max-width:72px;height:26px;display:block;opacity:.95}
+  .spark{width:100%;max-width:72px;height:22px;display:block;opacity:.95}
 
   .r{display:flex;flex-direction:column;gap:5px;align-items:flex-end;flex:0 0 auto}
-  .usd{font-size:19px;font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:-.5px;line-height:1.1}
+  .usd{font-size:17.5px;font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:-.5px;line-height:1.1}
   .chg{font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.1px;
     padding:2px 7px;border-radius:3px;line-height:1.35}
   .chg.up{color:var(--up);background:var(--upbg)}
@@ -481,6 +481,15 @@
 
   /* 外观设置页 */
   .look-sec{margin-bottom:16px}
+  /* 板块进场：一次 6px 上浮，不做花活，也不拖滚动 */
+  @keyframes lookIn{from{opacity:.001;transform:translate3d(0,6px,0)}to{opacity:1;transform:none}}
+  .look-sec{animation:lookIn .26s cubic-bezier(.22,.61,.36,1) both}
+  .look-sec:nth-of-type(2){animation-delay:.03s}
+  .look-sec:nth-of-type(3){animation-delay:.06s}
+  @media (prefers-reduced-motion: reduce){.look-sec{animation:none!important}}
+  /* 图片未加载时是浅灰块，不再是刺眼白洞（海报墙、榜单、片库都受益） */
+  img{background-color:var(--soft)}
+  html[data-theme="dark"] img{background-color:#1a2228}
   .ggrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;align-items:start}
   /* 支持本站 · 赞赏码 + GitHub */
   .sup-mask{position:fixed;inset:0;background:rgba(0,0,0,.58);z-index:130;display:none}
@@ -670,8 +679,9 @@
   .cm-out b{font-size:15px;letter-spacing:-.3px}
   .cm-out .r{color:var(--accent)}
   .cm-btn{height:34px;padding:0 12px;border:1px solid var(--hair);background:var(--card);color:var(--txt);
-    border-radius:var(--r);font-size:12px;font-family:inherit;cursor:pointer}
-  .cm-btn:active{background:var(--chip)}
+    border-radius:var(--r);font-size:12px;font-family:inherit;cursor:pointer;
+    transition:background .15s,transform .12s,box-shadow .15s}
+  .cm-btn:active{background:var(--chip);transform:scale(.985)}
   .cm-in{height:34px;border:1px solid var(--hair);background:var(--card);border-radius:var(--r);
     padding:0 10px;font-size:12.5px;font-family:inherit;color:var(--txt);outline:none;min-width:0;width:100%}
   .cm-in:focus{border-color:var(--accent)}
@@ -14085,6 +14095,15 @@
      kind：新增 / 修复 / 优化 / 口径。早期版本按功能上线时间整理，细节可能不全。 */
   
   var LOG = [
+    {v:'2027-01-02.187', d:'01-02 15:35', kind:'优化', t:'界面密度与手感升级：行情首屏多露 2 个币、板块进场有节奏、图片不再是白洞、按钮按下有回弹', p:[
+        '推送来的 5 个 UI 工具（Penpot / Tailwind / shadcn/ui / Ant Design / React Bits）都不能直接搬进来：本站是单文件 H5，没有构建链，Tailwind 要编译、shadcn 和 React Bits 要 React、Ant 是整包组件库，硬塞等于把 1.7MB 的站重写成几 MB 的依赖树，还会拖慢首屏',
+        '真正照搬的是它们的“设计尺”：Ant 的信息密度、shadcn 的克制留白、React Bits 的微动效。全部用原生 CSS 手写，零依赖',
+        '密度：行情行上下内边距 14→11px、价格字号 19→17.5px、走势图 26→22px、人民币行 11.5→11px，手机首屏可见币种从 6 个变 8 个，85 项自选滚动距离少了约四分之一',
+        '动效：板块进场 6px 上浮 0.26s（cubic-bezier .22,.61,.36,1），第 2、3 块各错 30/60ms 出节奏；系统开了“减少动态效果”时自动关掉，不做花哨的背景流动',
+        '手感：按钮按下 scale(.985) 回弹 + 背景变化，轻触反馈不再是死的',
+        '图片占位：全站 img 默认浅灰底（夜间 #1a2228），海报墙/榜单加载中或加载失败时是灰块而不是刺眼白洞',
+        '回归：手机 390×844 全 56 个页签逐个点开，横向溢出 0、JS 报错 0；宽屏 1440 无溢出'
+      ]},
     {v:'2027-01-02.186', d:'01-02 15:25', kind:'新增', t:'影视页收录「视界 MPV」(VisionMPV) 家庭影院播放器，并核实了它到底能干什么', p:[
         '核实结果：GitHub 仓库 sunweike/VisionMPV 真实存在（600+ star、官网 mpv.xiuzhentang.com、Xbox 微软商店上架、Apple TV/iPhone 走 TestFlight），基于 mpv 内核，Windows/macOS/Android/TV/iOS/Xbox 全平台，免费',
         '但它不是「聚合全网影视」：README 自己写明「本软件只是播放工具，不提供任何影视内容」，片源要自己配（115/夸克/阿里云盘/百度等网盘、SMB/WebDAV/NFS、Emby/Jellyfin/Plex、M3U 直播源）',
@@ -16745,7 +16764,7 @@
       };
     });
   }
-  var BUILD = '2027-01-02.186';
+  var BUILD = '2027-01-02.187';
   var EV_TTL = 300000;
   var EV_AKEY = 'coinprices.evann.v4';
   var EV_MKEY = 'coinprices.evmacro.v4';
