@@ -490,6 +490,32 @@
   /* 图片未加载时是浅灰块，不再是刺眼白洞（海报墙、榜单、片库都受益） */
   img{background-color:var(--soft)}
   html[data-theme="dark"] img{background-color:#1a2228}
+  /* 监测中心：分组卡片化，长表单不再是一整片散落的控件 */
+  .mon-wrap .card{background:var(--card);border:1px solid var(--hair);border-radius:14px;
+    padding:12px 12px 10px;margin-bottom:10px}
+  .mon-wrap .card .card{background:transparent;border:none;border-radius:0;padding:0;margin:0}
+  .mon-wrap .mn-hd{margin:16px 4px 7px}
+  .mon-wrap .mn-tip{margin:2px 4px 14px}
+  /* 宽屏时表单控件别拉成一千像素长条，统一收到 380 以内 */
+  .mon-wrap select,.mon-wrap input{max-width:380px}
+  .mon-wrap .mn-form{max-width:840px}
+  @media (min-width:1180px){.mon-wrap .mn-form{grid-template-columns:1fr 1fr}}
+  /* 宽屏交易台：主列 + 右侧速览栏 */
+  .desk{display:grid;grid-template-columns:minmax(0,1fr) 302px;gap:18px;align-items:start}
+  .desk-main{min-width:0;padding-bottom:8px}
+  .desk-side{position:sticky;top:6px;padding-bottom:66px}
+  .dr{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line);cursor:pointer}
+  .dr:first-of-type{border-top:none}
+  .dr:active{background:var(--soft)}
+  .dr-n{flex:0 0 auto;font-size:12.5px;font-weight:700;letter-spacing:.2px}
+  .dr-p{margin-left:auto;font-size:12px;color:var(--txt2);font-variant-numeric:tabular-nums}
+  .dr-c{flex:0 0 58px;text-align:right;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+  @media (min-width:1180px){
+    /* 宽屏清单铺成两列，85 项不用滚一半，行内也不至于大片留白 */
+    .desk-main .tbl{display:grid;grid-template-columns:1fr 1fr;column-gap:30px}
+    .desk-main .tbl > .swipe,.desk-main .tbl > .row{min-width:0}
+  }
+  @media (max-width:1179px){.desk{display:block}.desk-side{display:none}}
   .ggrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;align-items:start}
   /* 支持本站 · 赞赏码 + GitHub */
   .sup-mask{position:fixed;inset:0;background:rgba(0,0,0,.58);z-index:130;display:none}
@@ -5590,6 +5616,38 @@
     if(node) tap(node, function(el){ openSheet(el.getAttribute('data-flow-node')); });
   }
 
+  function deskRowHtml(x){
+    var col = x.chg > 0 ? 'var(--up)' : (x.chg < 0 ? 'var(--down)' : 'var(--dim)');
+    return '<div class="dr" data-dcoin="' + x.c + '">' +
+      '<span class="dr-n">' + x.c + '</span>' +
+      '<span class="dr-p">' + (x.usd ? fmtUsd(x.usd) : '—') + '</span>' +
+      '<span class="dr-c" style="color:' + col + '">' + fmtPct(x.chg) + '</span></div>';
+  }
+  function deskAsideHtml(){
+    var rows = [];
+    (visibleCoins() || []).forEach(function(c){
+      var d = state.rows[c];
+      if(d && d.chg != null && !isNaN(d.chg)) rows.push({c:c, chg:d.chg, usd:d.usd});
+    });
+    var box = 'background:var(--card);border:1px solid var(--hair);border-radius:14px;padding:12px';
+    var h = '<div style="' + box + '"><div class="look-hd" style="margin:0 0 6px">24h 涨幅前 5</div>';
+    if(!rows.length){
+      h += '<div class="empty" style="padding:10px 0">还在取价…</div></div>';
+      return h;
+    }
+    var up = rows.slice().sort(function(a,b){ return b.chg - a.chg; }).slice(0,5);
+    var dn = rows.slice().sort(function(a,b){ return a.chg - b.chg; }).slice(0,5);
+    up.forEach(function(x){ h += deskRowHtml(x); });
+    h += '</div><div style="' + box + ';margin-top:10px"><div class="look-hd" style="margin:0 0 6px">24h 跌幅前 5</div>';
+    dn.forEach(function(x){ h += deskRowHtml(x); });
+    h += '</div>';
+    var st = state.mon || {};
+    h += '<div style="' + box + ';margin-top:10px">' +
+      '<div class="look-hd" style="margin:0 0 6px">这条怎么看</div>' +
+      '<div class="smsub" style="line-height:1.6">点右栏任意一行直接开这个币的详情；想让它到价提醒你，去「监测中心 → 盯价提醒」填个价，跑到就推微信。这一栏只在电脑宽屏显示，手机上不占地方。</div>' +
+      '</div>';
+    return h;
+  }
   function renderMarket(){
     var view = document.getElementById('view');
     var isWatch = (state.filter === 'watch');
@@ -5611,6 +5669,7 @@
     '</div>';
 
     syncBars();
+    var desk = window.innerWidth >= 1180;
 
     var list = visibleCoins();
 
@@ -5618,7 +5677,8 @@
       var emptyTxt = isWatch
         ? '自选里还没有币<br>点上面「全部币」，想看的点右边的 ＋ 加进来'
         : (state.filter === 'none' ? '没有落单的币，都在分组里' : '这个分组还是空的<br>去「全部币」里点 ＋ 加进来，加完它会自动留在这一组');
-      view.innerHTML = heroBlock() + sorts + chips + '<div class="tbl"><div class="empty">' + emptyTxt + '</div></div>';
+      var eh = heroBlock() + sorts + chips + '<div class="tbl"><div class="empty">' + emptyTxt + '</div></div>';
+      view.innerHTML = desk ? '<div class="desk"><div class="desk-main">' + eh + '</div><aside class="desk-side">' + deskAsideHtml() + '</aside></div>' : eh;
       bindMarket();
       return;
     }
@@ -5711,7 +5771,7 @@
     }
 
     /* 数据流放在首屏、清单上方：进来就能点，有互动感；清单在它下面 */
-    view.innerHTML = heroBlock() +
+    var mainHtml = heroBlock() +
       flowBlock() +
       '<div class="tbl-hd"><div class="t">' + headTxt + ' · ' + list.length + ' 项</div>' +
       '<div class="c">USDT · 24H</div></div>' +
@@ -5719,6 +5779,10 @@
       '<div class="tip">' + tipHtml + '</div>' +
       statsBlock() + (state.srcOpen ? srcBlock() : srcMini()) +
       exchStrip();
+    /* 宽屏：主列 + 右侧速览栏（窄屏整块不出，手机上不多占一行） */
+    view.innerHTML = desk
+      ? '<div class="desk"><div class="desk-main">' + mainHtml + '</div><aside class="desk-side">' + deskAsideHtml() + '</aside></div>'
+      : mainHtml;
 
     bindMarket();
     bindStats();
@@ -5727,6 +5791,9 @@
   function bindMarket(){
     bindSorts();
     bindFlow();
+    Array.prototype.forEach.call(document.querySelectorAll('.desk-side .dr'), function(el){
+      el.addEventListener('click', function(){ try{ openSheet(el.getAttribute('data-dcoin')); }catch(e){} });
+    });
     var so = document.getElementById('srcOpen');
     if(so) so.addEventListener('click', function(){ state.srcOpen = true; renderMarket(); });
     var sf = document.getElementById('srcFold');
@@ -7850,7 +7917,7 @@
       '同一条件触发后按「冷却」压住，不会一分钟一条。</div>';
     html += pushChansHtml();
     html += blessCardHtml();
-    view.innerHTML = html;
+    view.innerHTML = '<div class="mon-wrap">' + html + '</div>';
     bindMon();
     bindBless(view);
     alertsPartBind(view);
@@ -14095,6 +14162,13 @@
      kind：新增 / 修复 / 优化 / 口径。早期版本按功能上线时间整理，细节可能不全。 */
   
   var LOG = [
+    {v:'2027-01-02.188', d:'01-02 15:50', kind:'优化', t:'监测中心分组卡片化 + 电脑宽屏改成交易台（左边两列行情，右边涨幅/跌幅速览）', p:[
+        '监测中心：盯价提醒、监测引擎、新建监测、我的监测、推送通道、节日祝福这几块，从原来一整片平铺的控件拆成一张张白底圆角卡片，块与块之间留 10px，长表单终于有分组边界了；卡片里嵌卡片会自动去掉重复边框，不叠两层',
+        '宽屏（≥1180px）：行情页改成 1440 也能用满的布局——左边主列把 85 项自选铺成两列（滚到底少走一半），右边 302px 一条速览栏常驻：24h 涨幅前 5、跌幅前 5、一行说明，点任意一行直接开那个币的详情',
+        '手机上完全不出现右栏（DOM 都不生成，不是隐藏），布局和改之前一模一样，不多占一行',
+        '细节：涨跌 0.00% 用中性灰，不再按涨的红；宽屏右栏底部留 66px 避开底部标签栏；表单控件在宽屏统一收到 380px 内，不再拉成一千像素的长条',
+        '回归：手机 390×844 与电脑 1440×900 各把 56 个页签点开一遍，横向溢出 0、JS 报错 0'
+      ]},
     {v:'2027-01-02.187', d:'01-02 15:35', kind:'优化', t:'界面密度与手感升级：行情首屏多露 2 个币、板块进场有节奏、图片不再是白洞、按钮按下有回弹', p:[
         '推送来的 5 个 UI 工具（Penpot / Tailwind / shadcn/ui / Ant Design / React Bits）都不能直接搬进来：本站是单文件 H5，没有构建链，Tailwind 要编译、shadcn 和 React Bits 要 React、Ant 是整包组件库，硬塞等于把 1.7MB 的站重写成几 MB 的依赖树，还会拖慢首屏',
         '真正照搬的是它们的“设计尺”：Ant 的信息密度、shadcn 的克制留白、React Bits 的微动效。全部用原生 CSS 手写，零依赖',
@@ -16764,7 +16838,7 @@
       };
     });
   }
-  var BUILD = '2027-01-02.187';
+  var BUILD = '2027-01-02.188';
   var EV_TTL = 300000;
   var EV_AKEY = 'coinprices.evann.v4';
   var EV_MKEY = 'coinprices.evmacro.v4';
