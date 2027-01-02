@@ -12044,7 +12044,9 @@
     {n:'tiktokio.bio', u:'https://tiktokio.bio', d:'抖音 / TikTok 去水印下载，粘链接直接给 MP4'},
     {n:'greenvideo.cc', u:'https://greenvideo.cc', d:'小红书、B 站 的视频和图集下载'},
     {n:'Stremio', u:'https://web.strem.io', d:'影视聚合客户端，本身不带片源，得自己装 addon 才聚合；网页版、电脑、手机都有'},
-    {n:'视界 MPV', u:'https://github.com/sunweike/VisionMPV', d:'全平台家庭影院播放器（mpv 内核）：把网盘 / NAS / Emby / 直播源接进来做成海报墙，杜比视界、全景声、K 歌、手机遥控都有。注意它只是播放器、自己不提供片源，主程序不开源（仓库里只有介绍、安装包和 plugins 目录的扩展桥），杜比效果要看电视和显卡'}
+    {n:'视界 MPV', u:'https://github.com/sunweike/VisionMPV', d:'全平台家庭影院播放器（mpv 内核）：把网盘 / NAS / Emby / 直播源接进来做成海报墙，杜比视界、全景声、K 歌、手机遥控都有。注意它只是播放器、自己不提供片源，主程序不开源（仓库里只有介绍、安装包和 plugins 目录的扩展桥），杜比效果要看电视和显卡'},
+    {n:'MomoPlay', u:'https://testflight.apple.com/join/q3rJxkg6', d:'iPhone / iPad / Mac 上的 TestFlight 内测播放器，走 TVBox 那套 open 协议：导一份 open_config.json 或猫源 .js.md5 进去，再接网盘 / WebDAV，海报墙、豆瓣片单、直播就都有了。因为要在设备上现下脚本，上不了 App Store，只走 TestFlight；一个版本 90 天，满员或过期就等作者放新链接'},
+    {n:'Velvet', u:'https://github.com/getvelvet/velvet', d:'开源的家庭影音中枢（AGPL-3.0）：在自家一台常开的电脑上跑 Velvet Brain，把本地文件夹、Jellyfin、Plex、WebDAV、Stremio 插件汇成一面海报墙，电视端装 APK、手机开 /remote 当遥控和床边播放。不做转码，按电视真实解码器挑能直读的那份；不带任何刮削源，片源全得自己接'}
   ];
   function cgState(){ var s = state.cg; if(!s){ s = state.cg = {t:'movie', q:'', rows:[], sel:null, busy:0, err:0, empty:0}; } return s; }
   function cgEsc(v){ return trEsc(v); }
@@ -12088,6 +12090,60 @@
     }
     return '<div class="tip">打片名，中英文都行，回车或点「查片库」</div>';
   }
+  /* ---- open 协议 / TVBox 订阅体检 ---- */
+  function spState(){ var s = state.sp; if(!s){ s = state.sp = {q:'', busy:0, r:null, err:0}; } return s; }
+  function spName(k){
+    return ({json:'open 协议配置', jsonlist:'分仓索引', live:'直播源表', js:'脚本源（猫源 / CatVod）', html:'一张网页', other:'认不出格式'})[k] || '认不出格式';
+  }
+  function spResHtml(){
+    var st = spState();
+    if(st.busy) return '<div class="empty">正在把这份订阅拉回来拆…</div>';
+    if(st.err) return '<div class="tip">没拉回来。地址要带 http:// 或 https://；也可能是这份订阅本身挂了，或者对方只放行国内 IP、这台机器出口在境外。</div>';
+    var r = st.r; if(!r) return '';
+    var h = '<div class="card" style="padding:11px 12px">' +
+      '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px">' +
+        '<div style="font-size:13px;font-weight:700">' + spName(r.kind) + '</div>' +
+        '<div style="font-size:11px;color:var(--dim)">' + (r.status ? 'HTTP ' + r.status : '') +
+          (r.bytes ? ' · ' + (r.bytes / 1024).toFixed(1) + ' KB' : '') + '</div>' +
+      '</div>';
+    var meta = [];
+    if(r.sites != null) meta.push('站点 ' + r.sites + ' 个');
+    if(r.lives) meta.push('直播 ' + r.lives + ' 个');
+    if(r.ty){
+      var tx = [];
+      if(r.ty.cms) tx.push('CMS/苹果接口 ' + r.ty.cms);
+      if(r.ty.js) tx.push('脚本 ' + r.ty.js);
+      if(r.ty.py) tx.push('Python ' + r.ty.py);
+      if(r.ty.xpath) tx.push('网页规则 ' + r.ty.xpath);
+      if(r.ty.other) tx.push('其他 ' + r.ty.other);
+      if(tx.length) meta.push(tx.join(' · '));
+    }
+    if(meta.length) h += '<div style="font-size:11.5px;color:var(--txt2);margin-top:4px">' + meta.join(' · ') + '</div>';
+    if(r.spiders) h += '<div style="font-size:11px;color:var(--dim);margin-top:4px;word-break:break-all">spider: ' + cgEsc(r.spiders) + '</div>';
+    if(r.note) h += '<div class="smsub" style="margin-top:8px;line-height:1.6">' + cgEsc(r.note) + '</div>';
+    h += '</div>';
+    return h;
+  }
+  function spDraw(){ var box = document.getElementById('spRes'); if(box) box.innerHTML = spResHtml(); }
+  function spGo(){
+    var st = spState();
+    var el = document.getElementById('spQ');
+    var u = el ? String(el.value || '').trim() : '';
+    if(!u){ setStatus('err', '先粘个订阅地址'); return; }
+    if(!/^https?:\/\//i.test(u)){ setStatus('err', '地址要以 http:// 或 https:// 开头'); return; }
+    st.q = u; st.busy = 1; st.err = 0; st.r = null; spDraw();
+    fetch('/api/probe?u=' + encodeURIComponent(u), {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(d){
+      st.busy = 0;
+      if(!d || typeof d !== 'object'){ st.err = 1; spDraw(); return; }
+      st.r = d; spDraw();
+    }).catch(function(){ st.busy = 0; st.err = 1; spDraw(); });
+  }
+  function bindSP(){
+    var q = document.getElementById('spQ');
+    if(q) q.addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.keyCode === 13){ e.preventDefault(); spGo(); } });
+    var g = document.getElementById('spGo');
+    if(g) g.addEventListener('click', function(){ spGo(); });
+  }
   function cgHtml(){
     var st = cgState();
     var h = '<div class="look-sec" style="margin-bottom:10px">' +
@@ -12117,7 +12173,21 @@
           '<div class="cny" style="white-space:normal;line-height:1.55">' + cgEsc(t.d) + '</div></div>' +
         '<div class="r"><span class="chg">打开 ▸</span></div></div>';
     });
-    h += '</div><div class="tip">这几个都是别人家的站，站内没法直连：cobalt 官方接口要人机验证令牌，另两个是网页表单加反爬，硬嵌进来只会白屏。点开跳过去用；哪天链接失效了跟我说，我换新的。</div>' +
+    h += '</div><div class="tip">前三个（下载站）都是别人家的网页表单加反爬，硬嵌进来只会白屏；后四个（播放器 / 媒体中心）的共同点是「自己不带片源」——要么要你自建服务，要么要在设备上跑脚本引擎，浏览器里跑不了。点开跳过去用；哪天链接失效了跟我说，我换新的。</div>' +
+    '</div>';
+    h += '<div class="look-sec" style="margin-bottom:10px">' +
+      '<div class="look-hd">open 协议体检 · 粘个订阅地址试试</div>' +
+      '<div class="card" style="padding:12px">' +
+        '<div class="smsub" style="line-height:1.6">MomoPlay / TVBox / 猫影视那套「open 协议」，本质就是一个 JSON 地址加一堆脚本源。把地址粘这儿，我拉回来看它到底是配置、猫源脚本还是直播表，站点有多少、类型是什么——播放器能不能用这份源，心里先有个数。</div>' +
+        '<div style="display:flex;gap:8px;margin-top:10px">' +
+          '<div class="field" style="height:38px">' +
+            '<input id="spQ" value="' + cgEsc(spState().q) + '" placeholder="https://…/open_config.json 或 xxx.js.md5" ' +
+              'style="flex:1;border:none;outline:none;background:transparent;font-size:13px;color:var(--txt);font-family:inherit;min-width:0">' +
+          '</div>' +
+          '<button class="cm-btn" id="spGo" style="width:auto;padding:0 14px;height:38px;font-size:13px">体检</button>' +
+        '</div>' +
+        '<div id="spRes" style="margin-top:10px">' + spResHtml() + '</div>' +
+      '</div>' +
     '</div>';
     return h;
   }
@@ -12190,6 +12260,7 @@
       el.addEventListener('click', function(){ window.open(el.getAttribute('data-cgopen'), '_blank'); });
     });
     bindCGRes();
+    bindSP();
   }
   function mvAuxHtml(){
     var m = state.movie || {};
@@ -14166,6 +14237,14 @@
      kind：新增 / 修复 / 优化 / 口径。早期版本按功能上线时间整理，细节可能不全。 */
   
   var LOG = [
+    {v:'2027-01-02.190', d:'01-02 21:20', kind:'新增', t:'影视页加了「open 协议体检」：粘一个订阅地址，站内直接把它拆开看是什么货色；另收录 MomoPlay 和 Velvet 两个播放器', p:[
+        '起因：太平哥在用 TestFlight 上的 MomoPlay，走 TVBox 那套 open 协议 + 猫源 + 网盘，说这套很顺手。这类源最难受的是「不知道这份还能不能用」，所以做了体检：抓回来先认清是配置 JSON、猫源脚本还是直播表，再数站点、看类型分布',
+        '技术上：浏览器跨域拉不动这些源（对方不给 CORS），所以走自己家的 /api/probe 中转——只做只读 GET，禁内网地址、限 1MB、9 秒超时、每分钟 20 次，服务端绝不执行任何脚本，只判断文本长什么样',
+        '收录 MomoPlay：iOS / iPad / Mac 的 TestFlight 内测播放器，@open 协议 + 猫源 + 网盘；写明它上不了 App Store 的原因和 90 天有效期',
+        '收录 Velvet：getvelvet/velvet，AGPL-3.0、236★，自家电脑跑 Velvet Brain，整合 Jellyfin / Plex / WebDAV / Stremio 插件成一面海报墙，电视装 APK、手机开 /remote 当遥控；不做转码、不带刮削源',
+        '顺带改了工具区的说明：这几条共同点是「自己不带片源」，不是站内不想直连，是浏览器根本跑不了它们的脚本引擎',
+        '回归：手机 390×844 与电脑 1440×900，56 个页签全点一遍，横向溢出 0、JS 报错 0；体检接口用真订阅试通'
+      ]},
     {v:'2027-01-02.189', d:'01-02 16:05', kind:'优化', t:'按 Apple iOS 26 那套设计规范收拾了一遍：主按钮从青蓝换成墨色，卡片加了顶部高光，青蓝不再到处乱用', p:[
         '起因：拿 stringers 那 300 家品牌设计规范里的 Apple 卡（iOS 26 Liquid Glass，2 万字、带 API 校验）对了一遍，它的核心结论正好戳中本站——「纯白墙 + 一个网页蓝什么都用」放进数据型 App 里会显得扁平、廉价',
         '改法一：主按钮（刷新行情、添加、推送面板主按钮）从青蓝实心改成墨色实心，夜间自动反相成浅底深字。照的是它的「ink glass」：一个屏幕只留一个深色主行动，而不是满屏饱和色块',
@@ -16849,7 +16928,7 @@
       };
     });
   }
-  var BUILD = '2027-01-02.189';
+  var BUILD = '2027-01-02.190';
   var EV_TTL = 300000;
   var EV_AKEY = 'coinprices.evann.v4';
   var EV_MKEY = 'coinprices.evmacro.v4';
