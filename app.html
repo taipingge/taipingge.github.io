@@ -12119,6 +12119,9 @@
       if(tx.length) meta.push(tx.join(' · '));
     }
     if(meta.length) h += '<div style="font-size:11.5px;color:var(--txt2);margin-top:4px">' + meta.join(' · ') + '</div>';
+    if(r.final) h += '<div style="font-size:11px;color:var(--dim);margin-top:4px;word-break:break-all">落地域名 ' + cgEsc(r.final) +
+      (r.cors ? ' · 允许跨域（' + cgEsc(r.cors) + '）' : ' · 不给跨域') + '</div>';
+    if(r.risk && r.risk.length) h += '<div style="font-size:11.5px;color:#b42318;margin-top:5px">⚠ 扫到 ' + cgEsc(r.risk.join(' / ')) + '，这类站别在里头登账号、输支付信息</div>';
     if(r.spiders) h += '<div style="font-size:11px;color:var(--dim);margin-top:4px;word-break:break-all">spider: ' + cgEsc(r.spiders) + '</div>';
     if(r.note) h += '<div class="smsub" style="margin-top:8px;line-height:1.6">' + cgEsc(r.note) + '</div>';
     h += '</div>';
@@ -12176,9 +12179,9 @@
     h += '</div><div class="tip">前三个（下载站）都是别人家的网页表单加反爬，硬嵌进来只会白屏；后四个（播放器 / 媒体中心）的共同点是「自己不带片源」——要么要你自建服务，要么要在设备上跑脚本引擎，浏览器里跑不了。点开跳过去用；哪天链接失效了跟我说，我换新的。</div>' +
     '</div>';
     h += '<div class="look-sec" style="margin-bottom:10px">' +
-      '<div class="look-hd">open 协议体检 · 粘个订阅地址试试</div>' +
+      '<div class="look-hd">链接体检 · 订阅地址、随便一个站都能粘</div>' +
       '<div class="card" style="padding:12px">' +
-        '<div class="smsub" style="line-height:1.6">MomoPlay / TVBox / 猫影视那套「open 协议」，本质就是一个 JSON 地址加一堆脚本源。把地址粘这儿，我拉回来看它到底是配置、猫源脚本还是直播表，站点有多少、类型是什么——播放器能不能用这份源，心里先有个数。</div>' +
+        '<div class="smsub" style="line-height:1.6">MomoPlay / TVBox / 猫影视那套「open 协议」，本质就是一个 JSON 地址加一堆脚本源；随手刷到的影视站、数据接口，也能扔进来。我拉回来看它到底是什么：配置 JSON、猫源脚本还是直播表，站点多少、类型分布；是一张网页的话，就报状态码、落地域名、给不给跨域、有没有上当风险。</div>' +
         '<div style="display:flex;gap:8px;margin-top:10px">' +
           '<div class="field" style="height:38px">' +
             '<input id="spQ" value="' + cgEsc(spState().q) + '" placeholder="https://…/open_config.json 或 xxx.js.md5" ' +
@@ -14237,6 +14240,12 @@
      kind：新增 / 修复 / 优化 / 口径。早期版本按功能上线时间整理，细节可能不全。 */
   
   var LOG = [
+    {v:'2027-01-02.191', d:'01-02 22:40', kind:'优化', t:'体检从「只认订阅」扩成「什么链接都能查」：状态码、落地域名、给不给跨域、有没有风险词，一眼看完', p:[
+        '起因：这两天反复有人甩来一堆影视站和接口让我「先测没问题再用」，每次我都得在后台手敲 curl 看状态码、跟 301、翻页面里有没有赌场和成人广告。这活儿该由站点自己干',
+        '现在粘任何地址都行：是订阅就报站点数和类型分布，是网页就报 HTTP 状态、最终落地域名（301 跳到哪儿去了）、服务端给不给 CORS、页面里有没有成人 / 博彩 / 挖矿脚本痕迹、要不要登录',
+        '口径还是只读：禁内网地址、限 1MB、9 秒超时、每分钟 20 次，服务端绝不执行对方任何脚本，只判断文本长什么样',
+        '回归：手机 390×844 与电脑 1440×900，56 个页签全点一遍，横向溢出 0、JS 报错 0'
+      ]},
     {v:'2027-01-02.190', d:'01-02 21:20', kind:'新增', t:'影视页加了「open 协议体检」：粘一个订阅地址，站内直接把它拆开看是什么货色；另收录 MomoPlay 和 Velvet 两个播放器', p:[
         '起因：太平哥在用 TestFlight 上的 MomoPlay，走 TVBox 那套 open 协议 + 猫源 + 网盘，说这套很顺手。这类源最难受的是「不知道这份还能不能用」，所以做了体检：抓回来先认清是配置 JSON、猫源脚本还是直播表，再数站点、看类型分布',
         '技术上：浏览器跨域拉不动这些源（对方不给 CORS），所以走自己家的 /api/probe 中转——只做只读 GET，禁内网地址、限 1MB、9 秒超时、每分钟 20 次，服务端绝不执行任何脚本，只判断文本长什么样',
@@ -16928,7 +16937,7 @@
       };
     });
   }
-  var BUILD = '2027-01-02.190';
+  var BUILD = '2027-01-02.191';
   var EV_TTL = 300000;
   var EV_AKEY = 'coinprices.evann.v4';
   var EV_MKEY = 'coinprices.evmacro.v4';
