@@ -6990,6 +6990,94 @@
 '<div class="smsub">价格提醒、连阳连阴、关键词订阅、S 级福利、个股大盘价都在云端跑，页面关着也推；站内自定义监测（指定价、均线、RSI、股票价、关键词、公告、X、RSS）改完立刻同步云端，同样关页面照跑，网页现在只是控制台。</div>' +
     '</div>';
   }
+  /* 节日祝福 + 自定义推送：都跑在云端 Worker 上，页面关着也推；这里只是控制台 */
+  function cuEsc(x){
+    return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function platGet(act,q){
+    return fetch('/api/plat?act='+act+(q||''),{cache:'no-store'}).then(function(r){return r.json()});
+  }
+  function blessCardHtml(){
+    var inp='width:100%;padding:9px 11px;border-radius:10px;border:1px solid var(--hair);background:transparent;color:var(--tx);font-size:14px;margin-top:8px';
+    return '<div id="blessCard" style="margin-top:16px;padding-top:12px;border-top:1px solid var(--hair)">' +
+      '<div class="fname" style="margin-bottom:2px">节日祝福 · 默认开着</div>' +
+      '<div class="smsub">按国家法定节假日自动推一条，2027 年的日子照国务院办公厅的通知校过。不想收就点一下关掉。</div>' +
+      '<div class="mini" style="margin-top:8px"><button id="holBtn">读取中…</button></div>' +
+      '<div class="fname" style="margin-top:16px;margin-bottom:2px">自定义推送 · 自己加的纪念日 / 提醒</div>' +
+      '<div class="smsub">填个时间点、写一句话，云上每分钟对一次表，到点就推微信，页面关着、手机锁着都推。</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap"><input id="cuTime" type="time" value="09:00" style="flex:0 0 120px;padding:9px 11px;border-radius:10px;border:1px solid var(--hair);background:transparent;color:var(--tx);font-size:14px;margin-top:8px"><input id="cuTag" placeholder="标签（可空）" maxlength="10" style="flex:1 1 100px;min-width:0;padding:9px 11px;border-radius:10px;border:1px solid var(--hair);background:transparent;color:var(--tx);font-size:14px;margin-top:8px"></div>' +
+      '<input id="cuTxt" placeholder="要推的话，比如：今天下午去交房款" maxlength="120" style="' + inp + '">' +
+      '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px">' +
+        '<span class="smsub" style="margin:0">每天推</span>' +
+        '<select id="cuN" style="padding:8px 10px;border-radius:10px;border:1px solid var(--hair);background:transparent;color:var(--tx)"><option value="1">1 次</option><option value="2">2 次</option><option value="3">3 次</option></select>' +
+        '<span class="smsub" style="margin:0">连续</span>' +
+        '<input id="cuLoop" type="number" min="1" max="365" value="1" style="width:74px;padding:8px 10px;border-radius:10px;border:1px solid var(--hair);background:transparent;color:var(--tx)">' +
+        '<span class="smsub" style="margin:0">天</span>' +
+        '<button id="cuAdd" class="btn" style="margin-left:auto">加到云端</button>' +
+      '</div>' +
+      '<div id="cuList" class="smsub" style="margin-top:10px">还没有自定义推送。</div>' +
+      '<div class="smsub" style="margin-top:10px; opacity:.75">限制说明：最多 5 条；正文 120 字以内；时间用 24 小时制；「次数 × 连续天数」推满就自动停，之后不再打扰；同一天同一个时刻只会推一条，不会连推两遍；改时间等于新建一条，旧的那条要自己删。</div>' +
+    '</div>';
+  }
+  function bindBless(view){
+    var hb=view.querySelector('#holBtn');
+    function loadHol(){
+      platGet('holget').then(function(j){
+        if(!j||!j.ok){ hb.textContent='节日祝福 · 读取失败，点一下重试'; hb.dataset.on=''; return; }
+        hb.dataset.on=j.on?'1':'0';
+        hb.textContent = j.on ? ('节日祝福 · 已开' + (j.nextName ? '（下次 '+j.nextName+' '+j.next+'）' : '')) : '节日祝福 · 已关（点一下打开）';
+      }).catch(function(){ hb.textContent='节日祝福 · 网络不通，点一下重试'; hb.dataset.on=''; });
+    }
+    if(hb){
+      hb.onclick=function(){
+        var on=hb.dataset.on;
+        if(on!=='0'&&on!=='1'){ loadHol(); return; }
+        hb.textContent='正在切换…';
+        platGet(on==='1'?'holoff':'holon').then(loadHol).catch(function(){ hb.textContent='切换失败，稍后再试'; });
+      };
+      loadHol();
+    }
+    var listEl=view.querySelector('#cuList'), addBtn=view.querySelector('#cuAdd');
+    function loadCust(){
+      if(!listEl) return;
+      platGet('custget').then(function(j){
+        if(!j||!j.ok){ listEl.textContent='自定义推送 · 读取失败'; return; }
+        var l=j.list||[];
+        if(!l.length){ listEl.textContent='还没有自定义推送。'; return; }
+        listEl.innerHTML=l.map(function(c){
+          var t=(c.tag?('['+c.tag+'] '):'')+c.txt;
+          var st=c.on===false?'已推完':'已推 '+(c.done||0)+'/'+((c.n||1)*(c.loop||1));
+          return '<div style="display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--hair)">'+
+            '<div style="flex:1 1 auto;min-width:0;color:var(--tx);font-size:13px;line-height:1.5"><b>'+c.time+'</b> · '+cuEsc(t)+'<br><span style="opacity:.6">'+st+'</span></div>'+
+            '<button class="cuDel" data-id="'+c.id+'" style="flex:0 0 auto;padding:5px 10px;border-radius:999px;border:1px solid var(--hair);background:transparent;color:var(--tx);font-size:12px">删</button>'+
+            '</div>';
+        }).join('');
+        Array.prototype.forEach.call(listEl.querySelectorAll('.cuDel'),function(b){
+          b.onclick=function(){ platGet('custdel','&id='+encodeURIComponent(b.dataset.id)).then(loadCust); };
+        });
+      }).catch(function(){ listEl.textContent='自定义推送 · 网络不通'; });
+    }
+    if(addBtn){
+      addBtn.onclick=function(){
+        var tm=view.querySelector('#cuTime').value||'09:00';
+        var txt=(view.querySelector('#cuTxt').value||'').trim();
+        var tag=(view.querySelector('#cuTag').value||'').trim();
+        var n=view.querySelector('#cuN').value||'1';
+        var loop=view.querySelector('#cuLoop').value||'1';
+        if(txt.length<2){ toast('先写一句要推的话'); return; }
+        addBtn.disabled=true; addBtn.textContent='正在写入…';
+        var j=encodeURIComponent(JSON.stringify({time:tm,txt:txt,tag:tag,n:n,loop:loop}));
+        platGet('custset','&j='+j).then(function(r){
+          addBtn.disabled=false; addBtn.textContent='加到云端';
+          if(!r||!r.ok){ toast('没加上：'+(r&&r.list?'已满 5 条':'服务没回好')); return; }
+          view.querySelector('#cuTxt').value='';
+          toast('已加到云端，到点就推');
+          loadCust();
+        }).catch(function(){ addBtn.disabled=false; addBtn.textContent='加到云端'; toast('网络不通，稍后再试'); });
+      };
+      loadCust();
+    }
+  }
   /* 推送通道大全：统一放在推送中心最底部，①→④ 按顺序，默认全收起 */
   function pushChansHtml(){
     return '<div id="pushChannels" style="margin-top:16px;padding-top:12px;border-top:1px solid var(--hair)">' +
@@ -7749,8 +7837,10 @@
       '价格 / 涨跌幅 / 榜单 / 周期涨跌 / 插针 / 连阳连阴 / 均线 / RSI / 突破高低 / 个股大盘价 / 关键词 / 交易所公告 / X 账号 / RSS 全都在云上。' +
       '同一条件触发后按「冷却」压住，不会一分钟一条。</div>';
     html += pushChansHtml();
+    html += blessCardHtml();
     view.innerHTML = html;
     bindMon();
+    bindBless(view);
     alertsPartBind(view);
     bindPushCard(view);
     if(state.monEdit){
@@ -13838,6 +13928,12 @@
      kind：新增 / 修复 / 优化 / 口径。早期版本按功能上线时间整理，细节可能不全。 */
   
   var LOG = [
+    {v:'2027-01-02.183', d:'01-02 10:35', kind:'新增', t:'今天早报为什么没到：息知整站 526 挂了，而失败后又把“今天已发”的号占着不退；顺手加了节日祝福和自定义推送', p:[
+        '早报断链：08:00 早报生成没问题，卡在最后一步推送——息知返回 526（它自己证书/源站出错，你手机上看到的“证书有问题”就是它），旧代码把异常吞了却保留了“今天已发”的领号键，于是后面每轮都判定已经发过，一上午再也没补。现在改成：推送失败就把领号键退掉、当天继续重试；早报窗口从 6 分钟扩到 08:00-12:40 一直兜底；推送改成双通道——先息知，息知不通自动走微信测试号，不会两头都丢',
+        '已补发：今天的早报 10:20 通过微信测试号补出去了（BTC/ETH 现价、恐慌贪婪、山寨季、24h 成交额、昨夜今晨大事都在）',
+        '新增·节日祝福：默认开着，按国务院办公厅《2027 年部分节假日安排的通知》校对日期，元旦/除夕/春节/元宵/清明/劳动节/端午/中秋/国庆各配一句当天的祝福，每天 08:05 推。不想要在推送中心一键关掉',
+        '新增·自定义推送：填时间（24 小时制）、一句话、次数、连续天数，云端每分钟对一次表，到点推到微信，页面关着也推；最多 5 条、正文 120 字、推满自动停、同一时刻不重复。入口在推送中心底部'
+      ]},
     {v:'2027-01-02.182', d:'01-02 04:41', kind:'修复', t:'巡检报告现在能在手机上看到全文了：微信那条只显示一行，同一份报告再推一份到「息知」公众号', p:[
         '现象：每天巡检报告推到微信，卡片正文只显示一行约 28 字，点开也没有全文，等于只收到一句「今天全绿」',
         '改法：报告接口在微信发成功之后，再并行推一份到息知（同一个微信里的「息知」公众号），这条给全文；两个通道互相独立，息知挂了不影响微信那条',
@@ -16470,7 +16566,7 @@
       };
     });
   }
-  var BUILD = '2027-01-02.182';
+  var BUILD = '2027-01-02.183';
   var EV_TTL = 300000;
   var EV_AKEY = 'coinprices.evann.v4';
   var EV_MKEY = 'coinprices.evmacro.v4';
