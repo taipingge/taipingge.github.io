@@ -12046,7 +12046,8 @@
     {n:'Stremio', u:'https://web.strem.io', d:'影视聚合客户端，本身不带片源，得自己装 addon 才聚合；网页版、电脑、手机都有'},
     {n:'视界 MPV', u:'https://github.com/sunweike/VisionMPV', d:'全平台家庭影院播放器（mpv 内核）：把网盘 / NAS / Emby / 直播源接进来做成海报墙，杜比视界、全景声、K 歌、手机遥控都有。注意它只是播放器、自己不提供片源，主程序不开源（仓库里只有介绍、安装包和 plugins 目录的扩展桥），杜比效果要看电视和显卡'},
     {n:'MomoPlay', u:'https://testflight.apple.com/join/q3rJxkg6', d:'iPhone / iPad / Mac 上的 TestFlight 内测播放器，走 TVBox 那套 open 协议：导一份 open_config.json 或猫源 .js.md5 进去，再接网盘 / WebDAV，海报墙、豆瓣片单、直播就都有了。因为要在设备上现下脚本，上不了 App Store，只走 TestFlight；一个版本 90 天，满员或过期就等作者放新链接'},
-    {n:'Velvet', u:'https://github.com/getvelvet/velvet', d:'开源的家庭影音中枢（AGPL-3.0）：在自家一台常开的电脑上跑 Velvet Brain，把本地文件夹、Jellyfin、Plex、WebDAV、Stremio 插件汇成一面海报墙，电视端装 APK、手机开 /remote 当遥控和床边播放。不做转码，按电视真实解码器挑能直读的那份；不带任何刮削源，片源全得自己接'}
+    {n:'Velvet', u:'https://github.com/getvelvet/velvet', d:'开源的家庭影音中枢（AGPL-3.0）：在自家一台常开的电脑上跑 Velvet Brain，把本地文件夹、Jellyfin、Plex、WebDAV、Stremio 插件汇成一面海报墙，电视端装 APK、手机开 /remote 当遥控和床边播放。不做转码，按电视真实解码器挑能直读的那份；不带任何刮削源，片源全得自己接'},
+    {n:'Afterlight', u:'https://afterlight.stream', d:'说是 16.1 万部电影剧集，输入片名任意一个词就能搜，忘了片名还能按画面主色找（轨道上挑颜色）。纯前端跑，数据在它自己包里，站内接不进来，只能点开用'}
   ];
   function cgState(){ var s = state.cg; if(!s){ s = state.cg = {t:'movie', q:'', rows:[], sel:null, busy:0, err:0, empty:0}; } return s; }
   function cgEsc(v){ return trEsc(v); }
@@ -12091,6 +12092,110 @@
     return '<div class="tip">打片名，中英文都行，回车或点「查片库」</div>';
   }
   /* ---- open 协议 / TVBox 订阅体检 ---- */
+  /* ---- 追剧资源库：awesome-zhuiju-free 结构化清单（CC BY 4.0，137 条，上游每天检测） ---- */
+  var ZJ_CATS = {online_video:'在线影视', open_source:'开源项目', tvbox_config:'TVBox 配置', magnet_search:'磁力搜索', player:'播放器', video_app:'影视 App', subscription:'会员拼团', subtitles:'字幕', cloud_search:'网盘搜索'};
+  function zjState(){ var s = state.zj; if(!s){ s = state.zj = {rows:null, busy:0, err:0, cat:'', q:'', lim:14}; } return s; }
+  function zjAvg(sc){ if(!sc || !sc.length) return 0; var t = 0; sc.forEach(function(x){ t += x; }); return Math.round(t / sc.length * 10) / 10; }
+  function zjFiltered(){
+    var st = zjState(), rows = st.rows || [], q = String(st.q || '').trim().toLowerCase();
+    return rows.filter(function(x){
+      if(st.cat && x.c !== st.cat) return false;
+      if(!q) return true;
+      return (x.n + ' ' + x.s + ' ' + (x.t || []).join(' ')).toLowerCase().indexOf(q) >= 0;
+    });
+  }
+  function zjListHtml(){
+    var st = zjState();
+    if(st.busy) return '<div class="empty">正在拉清单…</div>';
+    if(st.err) return '<div class="tip">清单没拉到（走的是 GitHub 源，偶尔会慢），过会儿再点一次。</div>';
+    if(!st.rows) return '<div class="empty">还没拉过，点上面的按钮</div>';
+    var list = zjFiltered();
+    if(!list.length) return '<div class="tip">这个条件没命中，换个词或者点「全部」</div>';
+    var h = '<div class="tbl-hd"><span>命中 ' + list.length + ' 条 · 共 ' + st.rows.length + '</span><span>上游每天检测</span></div>' +
+            '<div class="card" style="padding:0 12px">';
+    list.slice(0, st.lim).forEach(function(x){
+      var avg = zjAvg(x.sc);
+      h += '<div class="row" data-zjopen="' + cgEsc(x.u) + '" style="padding:11px 0;align-items:center;cursor:pointer">' +
+        '<div class="l"><div class="coin" style="font-size:13px">' + cgEsc(x.n) +
+          (x.login ? ' <span class="tag" style="font-size:10px">要登录</span>' : '') +
+          (x.risk === 'high' ? ' <span class="tag" style="font-size:10px">版权风险</span>' : '') + '</div>' +
+        '<div class="cny" style="white-space:normal;line-height:1.5">' + cgEsc(x.s) + '</div>' +
+        '<div style="font-size:10.5px;color:var(--dim);margin-top:2px">' + cgEsc(ZJ_CATS[x.c] || x.c) +
+          (avg ? ' · 评分 ' + avg + '/5' : '') + (x.v ? ' · ' + cgEsc(x.v === 'ok' ? '可用' : x.v) : '') + '</div></div>' +
+        '<div class="r"><span class="chg">打开 ▸</span></div></div>';
+    });
+    h += '</div>';
+    if(list.length > st.lim) h += '<button class="cm-btn" data-zjmore="1" style="margin-top:8px">再展开 ' + Math.min(14, list.length - st.lim) + ' 条</button>';
+    return h;
+  }
+  function zjHtml(){
+    var st = zjState();
+    var cats = Object.keys(ZJ_CATS);
+    var h = '<div class="look-sec" style="margin-bottom:10px">' +
+      '<div class="look-hd">追剧资源库 · 137 条精选</div>' +
+      '<div class="card" style="padding:12px">' +
+        '<div class="smsub" style="line-height:1.6">源自开源清单 Awesome Zhuiju Free（CC BY 4.0，近 2 万星）：在线影视 55 家、网盘搜索、磁力、字幕、TVBox 配置、IPTV、开源播放器都在这儿，上游每天自动检测还能不能用。站内只做索引，播放在各家自己的站上。</div>' +
+        '<div style="display:flex;gap:8px;margin-top:10px">' +
+          '<div class="field" style="height:38px">' +
+            '<input id="zjQ" value="' + cgEsc(st.q) + '" placeholder="搜名字或类型，比如 4K / TVBox / 字幕" ' +
+              'style="flex:1;border:none;outline:none;background:transparent;font-size:13px;color:var(--txt);font-family:inherit;min-width:0">' +
+          '</div>' +
+          '<button class="cm-btn" id="zjGo" style="width:auto;padding:0 14px;height:38px;font-size:13px">' + (st.rows ? '筛选' : '拉清单') + '</button>' +
+        '</div>' +
+        '<div class="chips" style="margin-top:9px;overflow-x:auto;white-space:nowrap;padding-bottom:2px">' +
+          '<button class="sort-btn' + (st.cat === '' ? ' on' : '') + '" data-zjcat="">全部</button>' +
+          cats.map(function(k){ return '<button class="sort-btn' + (st.cat === k ? ' on' : '') + '" data-zjcat="' + k + '">' + ZJ_CATS[k] + '</button>'; }).join('') +
+        '</div>' +
+        '<div id="zjList" style="margin-top:10px">' + zjListHtml() + '</div>' +
+      '</div>' +
+      '<div class="tip">这些是别人家的站，版权状态各异，清单里标了「版权风险」的别拿去商用；站内只做导航，不代理、不缓存任何片源。</div>' +
+    '</div>';
+    return h;
+  }
+  function zjDraw(){ var b = document.getElementById('zjList'); if(b) b.innerHTML = zjListHtml(); bindZJList(); }
+  function zjLoad(){
+    var st = zjState();
+    if(st.busy) return;
+    st.busy = 1; st.err = 0; zjDraw();
+    fetch('/api/zj', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(d){
+      st.busy = 0;
+      if(!d || !d.rows){ st.err = 1; zjDraw(); return; }
+      st.rows = d.rows; zjDraw();
+    }).catch(function(){ st.busy = 0; st.err = 1; zjDraw(); });
+  }
+  function bindZJList(){
+    Array.prototype.forEach.call(document.querySelectorAll('[data-zjopen]'), function(el){
+      el.addEventListener('click', function(){ window.open(el.getAttribute('data-zjopen'), '_blank'); });
+    });
+    var m = document.querySelector('[data-zjmore]');
+    if(m) m.addEventListener('click', function(){ zjState().lim += 14; zjDraw(); });
+  }
+  function bindZJ(){
+    var q = document.getElementById('zjQ');
+    var st = zjState();
+    if(q) q.addEventListener('keydown', function(e){
+      if(e.key === 'Enter' || e.keyCode === 13){ e.preventDefault();
+        st.q = q.value || ''; st.lim = 14;
+        if(!st.rows) zjLoad(); else zjDraw();
+      }
+    });
+    var g = document.getElementById('zjGo');
+    if(g) g.addEventListener('click', function(){
+      if(q) st.q = q.value || '';
+      st.lim = 14;
+      if(!st.rows) zjLoad(); else zjDraw();
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-zjcat]'), function(el){
+      el.addEventListener('click', function(){
+        st.cat = el.getAttribute('data-zjcat'); st.lim = 14;
+        Array.prototype.forEach.call(document.querySelectorAll('[data-zjcat]'), function(x){
+          x.classList.toggle('on', x.getAttribute('data-zjcat') === st.cat);
+        });
+        if(!st.rows) zjLoad(); else zjDraw();
+      });
+    });
+    bindZJList();
+  }
   function spState(){ var s = state.sp; if(!s){ s = state.sp = {q:'', busy:0, r:null, err:0}; } return s; }
   function spName(k){
     return ({json:'open 协议配置', jsonlist:'分仓索引', live:'直播源表', js:'脚本源（猫源 / CatVod）', html:'一张网页', other:'认不出格式'})[k] || '认不出格式';
@@ -12192,6 +12297,7 @@
         '<div id="spRes" style="margin-top:10px">' + spResHtml() + '</div>' +
       '</div>' +
     '</div>';
+    h += zjHtml();
     return h;
   }
   function cgDraw(){ var box = document.getElementById('cgRes'); if(box) box.innerHTML = cgResHtml(); bindCGRes(); }
@@ -12264,6 +12370,7 @@
     });
     bindCGRes();
     bindSP();
+    bindZJ();
   }
   function mvAuxHtml(){
     var m = state.movie || {};
@@ -14240,6 +14347,13 @@
      kind：新增 / 修复 / 优化 / 口径。早期版本按功能上线时间整理，细节可能不全。 */
   
   var LOG = [
+    {v:'2027-01-02.192', d:'01-02 23:40', kind:'新增', t:'影视页接进一份真源：追剧资源库 137 条（开源清单，每天自动检测），可搜可筛；另收 Afterlight', p:[
+        '这次是「能接的就接」：awesome-zhuiju-free 不只是篇文章，仓库里有 resources/resources.json——137 条结构化数据，带分类、评分、权限、风险、检测状态，CC BY 4.0 可收录。站内做了分类筛选 + 关键词搜索 + 分页展开，点开各回各家',
+        '数据走自己家的 /api/zj 中转（GitHub raw 国内直连不稳），边缘缓存 6 小时，只透传名字、链接、一句话简介、均分、风险标、检测状态，不代理任何片源',
+        '每行标了「要登录」「版权风险」两个小标签，均分是它自己那五项评分的平均；底部写明站内只做索引，版权状态各异',
+        '收录 Afterlight（afterlight.stream）：说 16.1 万部，输入片名任意一个词可搜，忘片名能按画面主色找；它的数据全在自己前端包里、没有公开接口，所以只收不接',
+        '回归：手机 390×844 与电脑 1440×900，55 个页签全点一遍，横向溢出 0、JS 报错 0'
+      ]},
     {v:'2027-01-02.191', d:'01-02 22:40', kind:'优化', t:'体检从「只认订阅」扩成「什么链接都能查」：状态码、落地域名、给不给跨域、有没有风险词，一眼看完', p:[
         '起因：这两天反复有人甩来一堆影视站和接口让我「先测没问题再用」，每次我都得在后台手敲 curl 看状态码、跟 301、翻页面里有没有赌场和成人广告。这活儿该由站点自己干',
         '现在粘任何地址都行：是订阅就报站点数和类型分布，是网页就报 HTTP 状态、最终落地域名（301 跳到哪儿去了）、服务端给不给 CORS、页面里有没有成人 / 博彩 / 挖矿脚本痕迹、要不要登录',
@@ -16937,7 +17051,7 @@
       };
     });
   }
-  var BUILD = '2027-01-02.191';
+  var BUILD = '2027-01-02.192';
   var EV_TTL = 300000;
   var EV_AKEY = 'coinprices.evann.v4';
   var EV_MKEY = 'coinprices.evmacro.v4';
