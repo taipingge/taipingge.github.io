@@ -12121,7 +12121,7 @@
           (x.risk === 'high' ? ' <span class="tag" style="font-size:10px">版权风险</span>' : '') + '</div>' +
         '<div class="cny" style="white-space:normal;line-height:1.5">' + cgEsc(x.s) + '</div>' +
         '<div style="font-size:10.5px;color:var(--dim);margin-top:2px">' + cgEsc(ZJ_CATS[x.c] || x.c) +
-          (avg ? ' · 评分 ' + avg + '/5' : '') + (x.v ? ' · ' + cgEsc(x.v === 'ok' ? '可用' : x.v) : '') + '</div></div>' +
+          (avg ? ' · 评分 ' + avg + '/5' : '') + (x.v ? ' · ' + cgEsc(({ok:'上游检测可用', pending:'待检测', caution:'上游标注意', removed:'已从清单下线', dead:'失效', broken:'失效'})[x.v] || x.v) : '') + '</div></div>' +
         '<div class="r"><span class="chg">打开 ▸</span></div></div>';
     });
     h += '</div>';
