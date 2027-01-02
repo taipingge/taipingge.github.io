@@ -11962,7 +11962,8 @@
     {n:'cobalt.tools', u:'https://cobalt.tools', d:'推特/X、YouTube、TikTok、Instagram 等 20 多个平台的视频原画下载，开源项目，也能自己架一套'},
     {n:'tiktokio.bio', u:'https://tiktokio.bio', d:'抖音 / TikTok 去水印下载，粘链接直接给 MP4'},
     {n:'greenvideo.cc', u:'https://greenvideo.cc', d:'小红书、B 站 的视频和图集下载'},
-    {n:'Stremio', u:'https://web.strem.io', d:'影视聚合客户端，本身不带片源，得自己装 addon 才聚合；网页版、电脑、手机都有'}
+    {n:'Stremio', u:'https://web.strem.io', d:'影视聚合客户端，本身不带片源，得自己装 addon 才聚合；网页版、电脑、手机都有'},
+    {n:'视界 MPV', u:'https://github.com/sunweike/VisionMPV', d:'全平台家庭影院播放器（mpv 内核）：把网盘 / NAS / Emby / 直播源接进来做成海报墙，杜比视界、全景声、K 歌、手机遥控都有。注意它只是播放器、自己不提供片源，主程序不开源（仓库里只有介绍、安装包和 plugins 目录的扩展桥），杜比效果要看电视和显卡'}
   ];
   function cgState(){ var s = state.cg; if(!s){ s = state.cg = {t:'movie', q:'', rows:[], sel:null, busy:0, err:0, empty:0}; } return s; }
   function cgEsc(v){ return trEsc(v); }
@@ -14084,6 +14085,14 @@
      kind：新增 / 修复 / 优化 / 口径。早期版本按功能上线时间整理，细节可能不全。 */
   
   var LOG = [
+    {v:'2027-01-02.186', d:'01-02 15:25', kind:'新增', t:'影视页收录「视界 MPV」(VisionMPV) 家庭影院播放器，并核实了它到底能干什么', p:[
+        '核实结果：GitHub 仓库 sunweike/VisionMPV 真实存在（600+ star、官网 mpv.xiuzhentang.com、Xbox 微软商店上架、Apple TV/iPhone 走 TestFlight），基于 mpv 内核，Windows/macOS/Android/TV/iOS/Xbox 全平台，免费',
+        '但它不是「聚合全网影视」：README 自己写明「本软件只是播放工具，不提供任何影视内容」，片源要自己配（115/夸克/阿里云盘/百度等网盘、SMB/WebDAV/NFS、Emby/Jellyfin/Plex、M3U 直播源）',
+        '闭源提示：主程序不开源，仓库只放介绍、截图和安装包（185 个文件里没有播放器源码），仅 plugins/ 目录以 Apache-2.0 开源，是给 TVBox 那套 spider 扩展用的桥（T4 Bridge v1 协议，需自己跑 companion 服务）',
+        '所以只能收录成入口，没法嵌进站内：它是本地 App 不是 web 服务；唯一可能打通的是 T4 桥把站内采集源做成订阅导进去，但 App 端有没有导入入口文档没写，未验证，不承诺',
+        '营销口径要打折：23 种网盘 = 不下载直接播，但非会员该限速还是限速；4K 杜比视界直通要电视+显卡+片源全链条支持，作者自己写了「CB1 是兼容实现，不是杜比认证解码器」；305 台直播是别人维护的公开源，失效很快；豆瓣剧库只是刮削数据源',
+        '适合谁：家里有闲置 PC / NAS 接电视、本来就有一堆片子和会员网盘的人，装它当播放器最划算；没有片源的人装了就是空壳'
+      ]},
     {v:'2027-01-02.185', d:'01-02 11:05', kind:'新增', t:'影视页加了「全球片库 · IMDb 直连」：站内采集源搜不到的冷门片、外语片，先在这儿把片名核准，再回站内搜；顺手收录 4 个视频下载/聚合工具', p:[
         '为什么加：站内 12 家采集源都是国内苹果CMS库，外语片、冷门片、老剧常搜不到；IMDb 有 2000 万+ 记录，中英文都能查，是补这个缺口最干净的数据源',
         '怎么用：影视 → 全球片库，打片名（中英文都行）→ 选电影/剧集 → 点「查片库」，命中后点某条看 IMDb 评分、时长、类型、导演、主演、简介，再点「用这片名回站内搜」直接回上面搜',
@@ -16736,7 +16745,7 @@
       };
     });
   }
-  var BUILD = '2027-01-02.185';
+  var BUILD = '2027-01-02.186';
   var EV_TTL = 300000;
   var EV_AKEY = 'coinprices.evann.v4';
   var EV_MKEY = 'coinprices.evmacro.v4';
