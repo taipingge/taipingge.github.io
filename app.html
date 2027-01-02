@@ -11520,6 +11520,7 @@
     var m = state.movie || {}, q = (state.mvAgg && state.mvAgg.q) || kitVal('k_mq', '');
     var html = mvAggHtml();
     html += '<div id="mvAux">' + mvAuxHtml() + '</div>';
+    html += cgHtml();
     html += '<div class="look-sec" style="margin-bottom:10px"><div class="look-hd">经典游戏 · 浏览器直接玩</div>' +
       '<div class="ggrid">' +
       '<div class="card" style="padding:12px">' +
@@ -11616,6 +11617,7 @@
       html += mvHtml(m.sel);
     }
     view.innerHTML = html;
+    try{ bindCG(); }catch(e){}
     bindIA(view);
     bindKit();
     bindFs(view);
@@ -11954,6 +11956,158 @@
     out += '</div><div class="tip">' + (mode === 'top' ? '按近 7 天播放量排' : '按更新时间排') +
       '；同名跨源合成一条，点开直接播 · ' + timeNow() + '</div>';
     return out;
+  }
+  /* ---- 全球片库：IMDb / Cinemeta 直连（搜索 + 详情 + 回站内搜） ---- */
+  var CG_TOOLS = [
+    {n:'cobalt.tools', u:'https://cobalt.tools', d:'推特/X、YouTube、TikTok、Instagram 等 20 多个平台的视频原画下载，开源项目，也能自己架一套'},
+    {n:'tiktokio.bio', u:'https://tiktokio.bio', d:'抖音 / TikTok 去水印下载，粘链接直接给 MP4'},
+    {n:'greenvideo.cc', u:'https://greenvideo.cc', d:'小红书、B 站 的视频和图集下载'},
+    {n:'Stremio', u:'https://web.strem.io', d:'影视聚合客户端，本身不带片源，得自己装 addon 才聚合；网页版、电脑、手机都有'}
+  ];
+  function cgState(){ var s = state.cg; if(!s){ s = state.cg = {t:'movie', q:'', rows:[], sel:null, busy:0, err:0, empty:0}; } return s; }
+  function cgEsc(v){ return trEsc(v); }
+  function cgResHtml(){
+    var st = cgState(), h = '';
+    if(st.busy) return '<div class="empty">正在翻 IMDb…</div>';
+    if(st.sel){
+      var d = st.sel;
+      if(d.loading) return '<div class="empty">正在取「' + cgEsc(d.name) + '」的详情…</div>';
+      h += '<div class="card" style="padding:12px">' +
+        '<div style="font-size:14px;font-weight:700;line-height:1.4">' + cgEsc(d.name) + '</div>' +
+        '<div style="font-size:11.5px;color:var(--dim);margin-top:3px">' +
+          cgEsc(d.year) + (d.run ? ' · ' + cgEsc(d.run) : '') + (d.gen ? ' · ' + cgEsc(d.gen) : '') +
+          (d.rate ? ' · IMDb ' + cgEsc(d.rate) + '/10' : '') + '</div>' +
+        (d.dir ? '<div style="font-size:11.5px;color:var(--dim);margin-top:5px">导演：' + cgEsc(d.dir) + '</div>' : '') +
+        (d.cast ? '<div style="font-size:11.5px;color:var(--dim);margin-top:2px">主演：' + cgEsc(d.cast) + '</div>' : '') +
+        (d.desc ? '<div class="smsub" style="margin-top:8px;line-height:1.65">' + cgEsc(String(d.desc).slice(0, 420)) + '</div>' : '') +
+        '<div class="mini" style="margin-top:10px">' +
+          '<button class="cm-btn" style="width:auto;padding:7px 13px;font-size:12.5px" data-cguse="1">用这片名回站内搜</button>' +
+          '<button class="cm-btn" data-cgbk="1">返回列表</button>' +
+        '</div>' +
+      '</div>';
+      if(st.rows && st.rows.length) h += '<div class="tip">站内那几家采集源一般也有英文名索引，搜不动就换个源再点一次</div>';
+      return h;
+    }
+    if(st.err) return '<div class="tip">片库没连上（这台网络到 IMDb 不稳），过会儿再试，或者直接用上面的站内源搜</div>';
+    if(st.empty) return '<div class="tip">IMDb 里没这条，换个写法试试：英文原名、年份、或者去掉副标题</div>';
+    if(st.rows && st.rows.length){
+      h += '<div class="tbl-hd"><span>片库命中 · ' + st.rows.length + ' 条</span><span>点开看详情</span></div>' +
+        '<div class="card" style="padding:0 12px">';
+      st.rows.forEach(function(it, i){
+        h += '<div class="row" data-cg="' + i + '" style="padding:10px 0;align-items:center">' +
+          '<div class="l"><div class="coin" style="font-size:13px">' + cgEsc(it.name) + '</div>' +
+            '<div class="cny">' + cgEsc(it.releaseInfo || '') +
+              (it.type === 'series' ? ' · 剧集' : ' · 电影') + '</div></div>' +
+          '<div class="r"><span class="chg">详情 ▸</span></div>' +
+        '</div>';
+      });
+      h += '</div>';
+      return h;
+    }
+    return '<div class="tip">打片名，中英文都行，回车或点「查片库」</div>';
+  }
+  function cgHtml(){
+    var st = cgState();
+    var h = '<div class="look-sec" style="margin-bottom:10px">' +
+      '<div class="look-hd">全球片库 · IMDb 直连</div>' +
+      '<div class="card" style="padding:12px">' +
+        '<div class="smsub" style="line-height:1.6">站内采集源搜不到的冷门片、外语片、老剧，先在这儿把片名核准：IMDb 两千多万条，中英文都能查，评分、时长、类型、导演、演员、简介都在。拿到准确片名再回上面搜，命中率高不少。</div>' +
+        '<div style="display:flex;gap:8px;margin-top:10px">' +
+          '<div class="field" style="height:38px">' +
+            '<input id="cgQ" value="' + cgEsc(st.q) + '" placeholder="打片名，中英文都行" ' +
+              'style="flex:1;border:none;outline:none;background:transparent;font-size:13.5px;color:var(--txt);font-family:inherit;min-width:0">' +
+          '</div>' +
+          '<button class="cm-btn" id="cgGo" style="width:auto;padding:0 14px;height:38px;font-size:13px">查片库</button>' +
+        '</div>' +
+        '<div style="display:flex;gap:6px;margin-top:9px">' +
+          '<button class="sort-btn' + (st.t === 'movie' ? ' on' : '') + '" data-cgtype="movie">电影</button>' +
+          '<button class="sort-btn' + (st.t === 'series' ? ' on' : '') + '" data-cgtype="series">剧集</button>' +
+        '</div>' +
+        '<div id="cgRes" style="margin-top:10px">' + cgResHtml() + '</div>' +
+      '</div>' +
+    '</div>';
+    h += '<div class="look-sec" style="margin-bottom:10px">' +
+      '<div class="look-hd">视频下载 & 聚合工具</div>' +
+      '<div class="card" style="padding:0 12px">';
+    CG_TOOLS.forEach(function(t){
+      h += '<div class="row" data-cgopen="' + t.u + '" style="padding:11px 0;align-items:center;cursor:pointer">' +
+        '<div class="l"><div class="coin" style="font-size:13px">' + cgEsc(t.n) + '</div>' +
+          '<div class="cny" style="white-space:normal;line-height:1.55">' + cgEsc(t.d) + '</div></div>' +
+        '<div class="r"><span class="chg">打开 ▸</span></div></div>';
+    });
+    h += '</div><div class="tip">这几个都是别人家的站，站内没法直连：cobalt 官方接口要人机验证令牌，另两个是网页表单加反爬，硬嵌进来只会白屏。点开跳过去用；哪天链接失效了跟我说，我换新的。</div>' +
+    '</div>';
+    return h;
+  }
+  function cgDraw(){ var box = document.getElementById('cgRes'); if(box) box.innerHTML = cgResHtml(); bindCGRes(); }
+  function cgGo(){
+    var st = cgState();
+    var inp = document.getElementById('cgQ');
+    var q = inp ? String(inp.value || '').trim() : '';
+    if(!q){ setStatus('err', '先打片名再查'); return; }
+    st.q = q; st.sel = null; st.busy = 1; st.err = 0; st.empty = 0; st.rows = [];
+    cgDraw();
+    var url = 'https://v3-cinemeta.strem.io/catalog/' + st.t + '/top/search=' + encodeURIComponent(q) + '.json';
+    fetch(url, {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(d){
+      st.busy = 0;
+      st.rows = (((d || {}).metas) || []).slice(0, 18);
+      st.empty = !st.rows.length;
+      cgDraw();
+    }).catch(function(){ st.busy = 0; st.err = 1; cgDraw(); });
+  }
+  function cgDetail(i){
+    var st = cgState(), it = st.rows[i];
+    if(!it) return;
+    var tp = it.type || st.t;
+    st.sel = {id:it.id, name:it.name, year:it.releaseInfo || '', type:tp, loading:1};
+    cgDraw();
+    fetch('https://v3-cinemeta.strem.io/meta/' + tp + '/' + it.id + '.json', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(d){
+      var m = ((d || {}).meta) || {};
+      st.sel = {id:it.id, name:m.name || it.name, year:m.releaseInfo || m.year || it.releaseInfo || '',
+        type:m.type || tp, rate:m.imdbRating || '', run:m.runtime || '',
+        gen:(m.genres || []).slice(0, 3).join(' / '), dir:(m.director || []).join('、'),
+        cast:(m.cast || []).slice(0, 5).join('、'), desc:m.description || '', loading:0};
+      cgDraw();
+    }).catch(function(){ st.sel.loading = 0; cgDraw(); });
+  }
+  function bindCGRes(){
+    var box = document.getElementById('cgRes');
+    if(!box) return;
+    Array.prototype.forEach.call(box.querySelectorAll('[data-cg]'), function(el){
+      el.addEventListener('click', function(){ cgDetail(+el.getAttribute('data-cg')); });
+    });
+    var bk = box.querySelector('[data-cgbk]');
+    if(bk) bk.addEventListener('click', function(){ cgState().sel = null; cgDraw(); });
+    var us = box.querySelector('[data-cguse]');
+    if(us) us.addEventListener('click', function(){
+      var d = cgState().sel;
+      if(!d) return;
+      try{ movieSearch(d.name); setStatus('ok', '用「' + d.name + '」回站内搜了'); }catch(e){}
+    });
+  }
+  function bindCG(){
+    var q = document.getElementById('cgQ');
+    if(q){
+      q.addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.keyCode === 13){ e.preventDefault(); cgGo(); } });
+    }
+    var g = document.getElementById('cgGo');
+    if(g) g.addEventListener('click', function(){ cgGo(); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-cgtype]'), function(el){
+      el.addEventListener('click', function(){
+        var t = el.getAttribute('data-cgtype');
+        var st = cgState();
+        if(st.t === t) return;
+        st.t = t; st.rows = []; st.sel = null; st.empty = 0; st.err = 0;
+        Array.prototype.forEach.call(document.querySelectorAll('[data-cgtype]'), function(x){
+          x.classList.toggle('on', x.getAttribute('data-cgtype') === t);
+        });
+        if(st.q) cgGo(); else cgDraw();
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-cgopen]'), function(el){
+      el.addEventListener('click', function(){ window.open(el.getAttribute('data-cgopen'), '_blank'); });
+    });
+    bindCGRes();
   }
   function mvAuxHtml(){
     var m = state.movie || {};
@@ -13930,6 +14084,14 @@
      kind：新增 / 修复 / 优化 / 口径。早期版本按功能上线时间整理，细节可能不全。 */
   
   var LOG = [
+    {v:'2027-01-02.185', d:'01-02 11:05', kind:'新增', t:'影视页加了「全球片库 · IMDb 直连」：站内采集源搜不到的冷门片、外语片，先在这儿把片名核准，再回站内搜；顺手收录 4 个视频下载/聚合工具', p:[
+        '为什么加：站内 12 家采集源都是国内苹果CMS库，外语片、冷门片、老剧常搜不到；IMDb 有 2000 万+ 记录，中英文都能查，是补这个缺口最干净的数据源',
+        '怎么用：影视 → 全球片库，打片名（中英文都行）→ 选电影/剧集 → 点「查片库」，命中后点某条看 IMDb 评分、时长、类型、导演、主演、简介，再点「用这片名回站内搜」直接回上面搜',
+        '技术上真能接：这个接口(Cinemeta)是公开元数据接口，允许跨域，浏览器直连，服务端零成本；海报图源(metahub)在国内不稳，所以列表只放文字信息不放封面，避免一片白块',
+        '收录的 4 个工具：cobalt.tools（X/YouTube/TikTok 等 20+ 平台原画下载，开源可自建）、tiktokio.bio（抖音/TikTok 去水印）、greenvideo.cc（小红书/B站 视频图集）、Stremio（影视聚合客户端，本身无片源需装 addon）',
+        '为什么这几个只能收录不能直连：cobalt 官方接口要人机验证令牌（error.api.auth.jwt.missing），另两个是网页表单+反爬，硬嵌只会白屏；Stremio 的流多来自 P2P，没有客户端/中转播不了',
+        '实测：中文「肖申克的救赎」命中 1 条（IMDb 9.3/10、142 分钟），剧集「breaking bad」命中 7 条；手机 390 宽无横向溢出，控制台无新报错'
+      ]},
     {v:'2027-01-02.184', d:'01-02 10:42', kind:'新增', t:'推送换到企业微信群机器人：国内直连、几乎没延迟、正文完整显示，息知挂了也不影响', p:[
         '原因：息知 2027-01-02 整站 503（早上 09:07 换完证书没起好），早报、提醒全压到微信测试号上，只能显示一行',
         '改法：接入企业微信群机器人（markdown 正文），推送顺序改成 企业微信 → 息知 → 微信测试号，谁通走谁，只发一份不重复；企业微信自己限 20 条/分钟，代码压到 15 条，超了自动让给后面通道',
@@ -16574,7 +16736,7 @@
       };
     });
   }
-  var BUILD = '2027-01-02.184';
+  var BUILD = '2027-01-02.185';
   var EV_TTL = 300000;
   var EV_AKEY = 'coinprices.evann.v4';
   var EV_MKEY = 'coinprices.evmacro.v4';
